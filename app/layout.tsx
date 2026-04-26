@@ -36,6 +36,13 @@ export default async function RootLayout({
 			suppressHydrationWarning
 			className={`${heebo.variable} ${inter.variable}`}
 		>
+			<head>
+				<script
+					dangerouslySetInnerHTML={{
+						__html: `(function(){try{var d=document.documentElement,c=d.classList;c.remove('light','dark');var t=localStorage.getItem('theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme:dark)').matches)){c.add('dark')}else{c.add('light')}}catch(e){}})()`,
+					}}
+				/>
+			</head>
 			<body className="font-hebrew antialiased min-h-dvh flex flex-col">
 				<NextIntlClientProvider messages={messages}>
 					<Providers>{children}</Providers>
