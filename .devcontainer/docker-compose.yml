@@ -26,19 +26,10 @@ services:
       NEXT_PUBLIC_APP_URL: http://localhost:3000
       NEXT_PUBLIC_APP_NAME: Finance Planner
       PII_DECRYPT_KEY: dev-only-key-replace-in-prod
-      # Placeholder — user fills in .env.local
-      CLERK_SECRET_KEY: ${CLERK_SECRET_KEY:-placeholder}
-      CLERK_WEBHOOK_SECRET: ${CLERK_WEBHOOK_SECRET:-placeholder}
-      NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY:-placeholder}
+      # Clerk, LLM, and other secrets are read from .env.local by Next.js
+      # Do NOT set them here — docker-compose env vars override .env.local
       NEXT_PUBLIC_CLERK_SIGN_IN_URL: /sign-in
       NEXT_PUBLIC_CLERK_SIGN_UP_URL: /sign-up
-      LITELLM_BASE_URL: ${LITELLM_BASE_URL:-http://host.docker.internal:4000/v1}
-      LITELLM_API_KEY: ${LITELLM_API_KEY:-placeholder}
-      LLM_MODEL_PLANNER: ${LLM_MODEL_PLANNER:-gpt-4o}
-      LLM_MODEL_EXTRACTOR: ${LLM_MODEL_EXTRACTOR:-gpt-4o}
-      LLM_MODEL_VISION: ${LLM_MODEL_VISION:-gpt-4o}
-      LLM_MODEL_FAST: ${LLM_MODEL_FAST:-gpt-4o-mini}
-      LLM_MODEL_EMBEDDING: ${LLM_MODEL_EMBEDDING:-text-embedding-3-small}
     depends_on:
       db:
         condition: service_healthy
