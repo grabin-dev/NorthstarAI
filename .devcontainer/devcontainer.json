@@ -1,0 +1,33 @@
+{
+	"name": "Finance Planner",
+	"image": "mcr.microsoft.com/devcontainers/typescript-node:22",
+	"features": {
+		"ghcr.io/devcontainers/features/docker-in-docker:2": {}
+	},
+	"forwardPorts": [3000, 5432, 9000, 9001, 6333, 8080],
+	"postCreateCommand": "corepack enable && pnpm install && pnpm lefthook install",
+	"customizations": {
+		"vscode": {
+			"extensions": [
+				"biomejs.biome",
+				"bradlc.vscode-tailwindcss",
+				"ms-azuretools.vscode-docker"
+			],
+			"settings": {
+				"editor.defaultFormatter": "biomejs.biome",
+				"editor.formatOnSave": true,
+				"editor.tabSize": 4,
+				"[typescript]": { "editor.defaultFormatter": "biomejs.biome" },
+				"[typescriptreact]": { "editor.defaultFormatter": "biomejs.biome" }
+			}
+		}
+	},
+	"portsAttributes": {
+		"3000": { "label": "Next.js Dev", "onAutoForward": "openBrowser" },
+		"5432": { "label": "Postgres" },
+		"9000": { "label": "Minio S3" },
+		"9001": { "label": "Minio Console" },
+		"6333": { "label": "Qdrant" },
+		"8080": { "label": "Mem0" }
+	}
+}
