@@ -1,6 +1,7 @@
 import type { WebhookEvent } from '@clerk/nextjs/server'
 import { headers } from 'next/headers'
 import { Webhook } from 'svix'
+import { getContainer } from '@/lib/shared/container'
 import { logger } from '@/lib/shared/telemetry/logger'
 
 export async function POST(req: Request) {
@@ -35,11 +36,33 @@ export async function POST(req: Request) {
 	}
 
 	if (event.type === 'user.created') {
+		const { id, email_addresses, unsafe_metadata } = event.data
+		const primaryEmail = email_addresses?.[0]?.email_address
+
+		if (!primaryEmail) {
+			logger.warn({ clerkUserId: id }, 'user.created event missing email')
+			return Response.json({ received: true })
+		}
+
 		logger.info(
-			{ userId: event.data.id, eventType: event.type },
+			{ clerkUserId: id, email: primaryEmail, eventType: event.type },
 			'Clerk user.created event received',
 		)
-		// TODO: wire to identityService
+
+		const container = getContainer()
+		const locale = typeof unsafe_metadata?.locale === 'string'
+			? unsafe_metadata.locale
+			: undefined
+		const jurisdiction = typeof unsafe_metadata?.jurisdiction === 'string'
+			? (unsafe_metadata.jurisdiction as 'IL' | 'US' | 'UK' | 'CA')
+			: undefined
+
+		await container.identityService.handleClerkUserCreated({
+			clerkUserId: id,
+			email: primaryEmail,
+			...(locale !== undefined ? { locale } : {}),
+			...(jurisdiction !== undefined ? { jurisdiction } : {}),
+		})
 	}
 
 	return Response.json({ received: true })

@@ -1,6 +1,7 @@
 import { auth } from '@clerk/nextjs/server'
 import { NextResponse } from 'next/server'
 
+import { getContainer } from '@/lib/shared/container'
 import { logger } from '@/lib/shared/telemetry/logger'
 import { generateTraceId } from '@/lib/shared/telemetry/trace'
 import { errorResponse, okResponse } from '@/lib/shared/types/result'
@@ -10,9 +11,9 @@ const ALLOWED_MIMES = new Set(['application/pdf', 'image/jpeg', 'image/png', 'im
 
 export async function POST(req: Request) {
 	const requestId = generateTraceId()
-	const { userId } = await auth()
+	const { userId: clerkUserId } = await auth()
 
-	if (!userId) {
+	if (!clerkUserId) {
 		return NextResponse.json(
 			errorResponse({ code: 'UNAUTHORIZED', message: 'Authentication required' }, requestId),
 			{ status: 401 },
@@ -65,7 +66,7 @@ export async function POST(req: Request) {
 		)
 	}
 
-	const buffer = await file.arrayBuffer()
+	const buffer = Buffer.from(await file.arrayBuffer())
 	const hashBuffer = await crypto.subtle.digest('SHA-256', buffer)
 	const sha256 = Array.from(new Uint8Array(hashBuffer))
 		.map((b) => b.toString(16).padStart(2, '0'))
@@ -73,9 +74,20 @@ export async function POST(req: Request) {
 
 	const hintValue = typeof hint === 'string' ? hint : undefined
 
+	const container = getContainer()
+
+	// Resolve internal user from Clerk ID
+	const user = await container.identityService.getUserByClerkId(clerkUserId)
+	if (!user) {
+		return NextResponse.json(
+			errorResponse({ code: 'NOT_FOUND', message: 'User not found' }, requestId),
+			{ status: 404 },
+		)
+	}
+
 	logger.info(
 		{
-			userId,
+			userId: user.id,
 			requestId,
 			filename: file.name,
 			size: file.size,
@@ -86,15 +98,46 @@ export async function POST(req: Request) {
 		'File upload received',
 	)
 
-	// TODO: wire to blob storage + ingestion service
+	// Check for duplicate document
+	const existingDoc = await container.docRepo.findBySha256(user.id, sha256)
+	if (existingDoc) {
+		return NextResponse.json(
+			errorResponse(
+				{ code: 'CONFLICT', message: 'Document with this SHA-256 already exists' },
+				requestId,
+			),
+			{ status: 409 },
+		)
+	}
+
+	// Upload to blob storage
+	const { url: blobUrl } = await container.blob.upload(sha256, buffer, file.type)
+
+	// Create document record in DB
+	const doc = await container.docRepo.create({
+		userId: user.id,
+		sha256,
+		blobUrl,
+		mime: file.type,
+		originalFilename: file.name,
+		ingestedVia: 'web',
+	})
+
+	// Kick off extraction via job queue
+	await container.jobQueue.enqueue({
+		kind: 'extract-document',
+		payload: { documentId: doc.id, userId: user.id, hint: hintValue },
+	})
 
 	return NextResponse.json(
 		okResponse(
 			{
-				sha256,
-				filename: file.name,
+				id: doc.id,
+				sha256: doc.sha256,
+				filename: doc.originalFilename,
 				size: file.size,
 				hint: hintValue,
+				uploadedAt: doc.uploadedAt,
 			},
 			requestId,
 		),
