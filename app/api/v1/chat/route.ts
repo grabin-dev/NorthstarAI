@@ -31,7 +31,8 @@ export async function POST(req: Request) {
 	const { messages } = await req.json()
 
 	const provider = getLiteLLMProvider()
-	const model = provider(process.env.LLM_MODEL_PLANNER ?? 'gpt-4o')
+	// Cast to any to bridge @ai-sdk/openai v3 model → ai v4 streamText compatibility
+	const model = provider(process.env.LLM_MODEL_PLANNER ?? 'gpt-4o') as any
 
 	logger.info({ userId, requestId, messageCount: messages.length }, 'Chat request received')
 
