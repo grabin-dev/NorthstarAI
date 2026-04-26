@@ -176,7 +176,7 @@ Blob:              Vercel Blob (prod) / Minio (dev)
 Auth:              Clerk
 Agent runtime:     LangGraph.js + deepagents pattern
 LLM:               LiteLLM proxy (cloud; user-operated) — model-agnostic
-LLM SDK:           @ai-sdk/openai pointed at LITELLM_BASE_URL
+LLM SDK:           Two paths (see 3.4): @ai-sdk/openai for chat streaming, OpenAI SDK for services
 Memory:            Mem0 (cloud Hobby in prod, OSS+Qdrant in docker dev)
 Telegram:          grammy
 Web chat:          Vercel AI SDK (ai, @ai-sdk/react, AI Elements)
@@ -204,16 +204,33 @@ Pricing source:    LiteLLM upstream price table
 
 ### 3.4 LLM routing — model-agnostic via LiteLLM
 
-All LLM calls go through the user's LiteLLM proxy. No direct `@anthropic-ai/sdk` or `openai` imports tied to a single provider. The OpenAI SDK is pointed at the LiteLLM base URL.
+All LLM calls go through the user's LiteLLM proxy. No direct `@anthropic-ai/sdk` or `openai` imports tied to a single provider.
+
+**Two SDK paths, one proxy:**
+
+| Call site | SDK | Why | Cost tracking |
+|---|---|---|---|
+| **Web chat streaming** (`/api/v1/chat`, `useChat`) | `@ai-sdk/openai` pointed at `LITELLM_BASE_URL` via `createOpenAI({ baseURL })` | Vercel AI SDK streaming protocol, `useChat` integration, AI Elements | Custom AI SDK middleware wraps `onFinish` to record `usage_events` |
+| **Services** (extractors, classifiers, agent tools, embeddings) | `OpenAI` SDK via `LiteLLMClient` wrapper | Direct control, structured output, cost-per-call capture via `x-litellm-response-cost` header | `LiteLLMClient.chat()` records automatically (see 20.2) |
+| **LangGraph agent runtime** | `@ai-sdk/openai` via LangGraph's AI SDK integration | LangGraph.js uses AI SDK as its model layer | Same AI SDK middleware as web chat |
+
+Both paths hit the same LiteLLM proxy; both paths record to `usage_events`. No LLM call escapes cost tracking.
 
 ```ts
-// lib/shared/clients/litellm.client.ts
+// lib/shared/clients/litellm.client.ts — for service-layer calls
 class LiteLLMClient implements ILLMClient {
   constructor(baseURL: string, apiKey: string) {
     this.openai = new OpenAI({ baseURL, apiKey })
   }
-  // every model routes through the same client
+  // wraps every call with cost recording (see 20.2)
 }
+
+// lib/shared/clients/litellm-ai-sdk.ts — for AI SDK streaming calls
+export const litellmProvider = createOpenAI({
+  baseURL: env.LITELLM_BASE_URL,
+  apiKey: env.LITELLM_API_KEY,
+})
+// AI SDK middleware handles cost recording via onFinish callback
 ```
 
 **Env-driven model roles:**
@@ -235,7 +252,7 @@ Swapping the extractor model = change one env var; zero code edits.
 ```
 /lib/shared/clients/
   blob.client.ts       IBlobClient + VercelBlobClient + S3CompatBlobClient
-  scheduler.client.ts  ISchedulerClient (no-op in Vercel, NodeCron in dev)
+  scheduler.client.ts  ISchedulerClient (declarative via vercel.json in prod, NodeCron in dev)
   llm.client.ts        ILLMClient + LiteLLMClient
   memory.client.ts     IMemoryClient + Mem0CloudClient + Mem0SelfhostClient
   fx.client.ts         IFXClient + BankOfIsraelFXClient
@@ -343,8 +360,11 @@ interface IJobQueue {
   enqueue<J extends Job>(job: J, opts?: JobOpts): Promise<JobRef>
   status(ref: JobRef): Promise<JobStatus>
 }
-// v1: VercelFluidComputeQueue (kicks off background fn via waitUntil)
-// v2: QStashJobQueue (delays + retries)
+// v1: WaitUntilJobQueue — fire-and-forget via Vercel waitUntil(); records
+//     job start/finish in job_runs table for orphan detection. No retries;
+//     failures emit JobFailed event → user notification. Acceptable for
+//     single-user v1 where manual retry is fine.
+// v2: QStashJobQueue (delays + retries + dead-letter)
 ```
 
 Long-running work (extraction, agent runs, batch reconciliation, ZIP exports) flows through `IJobQueue` from day 1.
@@ -1241,6 +1261,14 @@ idempotency_cache
   response_hash     text
   cached_response   jsonb
   expires_at        timestamptz
+
+search_history                                 -- powers autocomplete (Section 6.2)
+  id                uuid PK
+  user_id           uuid FK users (RLS)
+  query             text
+  scopes            text[]
+  searched_at       timestamptz
+  UNIQUE (user_id, query)                      -- upsert on repeat; updates searched_at
 ```
 
 ### 7.14 Operational tables
@@ -1321,6 +1349,30 @@ CREATE POLICY user_isolation ON <table>
 ```
 
 Middleware sets `app.user_id` per request after Clerk session verification. Defense in depth — even if a service bug leaks a `userId` parameter, RLS blocks cross-user reads.
+
+**Drizzle + RLS integration strategy:**
+
+Drizzle ORM doesn't natively support `SET LOCAL` session variables. We use a thin `withRLS` wrapper that acquires a connection from the pool, sets the session variable, runs the Drizzle query, and releases:
+
+```ts
+// lib/shared/db/with-rls.ts
+export async function withRLS<T>(
+  pool: Pool,
+  userId: string,
+  fn: (tx: DrizzleClient) => Promise<T>
+): Promise<T> {
+  const client = await pool.connect()
+  try {
+    await client.query("SELECT set_config('app.user_id', $1, true)", [userId])
+    const db = drizzle(client)
+    return await fn(db)
+  } finally {
+    client.release()
+  }
+}
+```
+
+Every repository method receives its `DrizzleClient` from `withRLS`. The composition root's middleware calls `withRLS(pool, userId, ...)` once per request, passing the scoped client to services. Cron/system jobs use a `bypassRLS` helper that sets `app.user_id` to a sentinel `'00000000-0000-0000-0000-000000000000'` — RLS policies for system-scoped tables (e.g., `market_prices`, `cpi_index`) use `OR current_setting('app.user_id') = '00000000-...'`.
 
 ### 7.16 Sensitive column encryption
 
@@ -2127,6 +2179,17 @@ services:
 
 Mem0's LLM calls route through our LiteLLM proxy → unified cost accounting.
 
+**Cost attribution for Mem0 operations:**
+
+Mem0 makes its own LLM calls internally (for embedding, extraction, deduplication). These bypass our `LiteLLMClient` wrapper since Mem0 calls LiteLLM directly. Cost tracking strategy:
+
+| Mode | How costs are captured |
+|---|---|
+| **Mem0 Cloud (prod)** | Mem0 Cloud doesn't expose per-call LLM cost. Our `Mem0CloudClient.add()` / `.search()` records a flat estimated cost per operation (`memory_add` ≈ $0.002, `memory_retrieve` ≈ $0.001) based on typical token counts. Estimates calibrated monthly against actual LiteLLM spend delta. |
+| **Mem0 Self-hosted (dev)** | Mem0 calls LiteLLM with a dedicated virtual key tagged `user=mem0_system`. LiteLLM's spend tracking attributes these calls. Our `Mem0SelfhostClient` wraps each call and queries LiteLLM's `/spend/logs` endpoint post-call to capture actual cost, recording it in `usage_events`. |
+
+This is a known approximation for prod. Exact tracking would require Mem0 Cloud to expose per-call usage data (feature request filed). The estimated costs are conservative and represent < 5% of total spend at typical usage.
+
 ### 12.6 Implementation interface
 
 ```ts
@@ -2450,7 +2513,7 @@ Unlink symmetric.
 /upload                         Drag-drop ingest hub
 /pension                        Pension drill-down
 /banking                        Banking drill-down
-/debt                           All liabilities (replaces /credit)
+/debt                           All liabilities (mortgages, loans, credit cards)
 /equity                         RSUs/ESPP drill-down
 /taxes                          Tax drill-down
 /forecast                       24-month projection
@@ -3070,7 +3133,7 @@ class LiteLLMClient implements ILLMClient {
 }
 ```
 
-Every billable client (`Mem0Client`, `EmbeddingClient`, etc.) follows the same pattern.
+Every billable client (`EmbeddingClient`, `OCRClient`, etc.) follows the same pattern. `Mem0Client` uses estimated costs in prod and LiteLLM spend-log capture in dev — see Section 12.5 for details.
 
 ### 20.3 Model price source
 
@@ -3257,7 +3320,7 @@ Phases are logical groupings, not time estimates. Each phase ends at a usable st
 | 0.5 | Design tokens + Tailwind config + shadcn baseline + next-intl with he/en + Heebo/Inter fonts |
 | 0.6 | Observability wired — Sentry, PostHog, LangSmith, Vercel Speed Insights, trace_id propagation |
 | 0.7 | Security middleware — CSP/HSTS/X-Frame, auth, rate limit (Upstash), trace_id |
-| 0.8 | Container + IEventBus (in-memory) + IJobQueue (Fluid Compute) + I*Client/I*Repository/I*Service interfaces scaffolded |
+| 0.8 | Container + IEventBus (in-memory) + IJobQueue (WaitUntilJobQueue + job_runs table) + I*Client/I*Repository/I*Service interfaces scaffolded |
 | 0.9 | Health check endpoint + status page |
 | 0.10 | Docs: README, SETUP, ARCHITECTURE, CONTRIBUTING, SECURITY, CODEOWNERS, PR template with security checklist |
 

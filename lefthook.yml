@@ -1,0 +1,17 @@
+pre-commit:
+  parallel: true
+  commands:
+    biome-check:
+      glob: "*.{ts,tsx,js,jsx,json}"
+      run: pnpm biome check --write --staged {staged_files}
+      stage_fixed: true
+    typecheck:
+      run: pnpm tsc --noEmit
+    no-console-log:
+      glob: "*.{ts,tsx}"
+      run: "! grep -rn 'console\\.log' {staged_files}"
+    no-only-skip:
+      glob: "*.test.{ts,tsx}"
+      run: "! grep -rn '\\.only\\|\\.skip' {staged_files}"
+    secret-scan:
+      run: "! grep -rn 'sk_live\\|sk_test\\|whsec_\\|PRIVATE_KEY' {staged_files}"
