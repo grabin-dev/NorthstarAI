@@ -1,0 +1,27 @@
+{
+	"common": {
+		"appName": "מתכנן פיננסי",
+		"loading": "טוען...",
+		"error": "שגיאה",
+		"retry": "נסה שוב",
+		"save": "שמור",
+		"cancel": "ביטול",
+		"delete": "מחק",
+		"confirm": "אישור",
+		"signIn": "התחברות",
+		"signOut": "התנתקות"
+	},
+	"nav": {
+		"overview": "סקירה כללית",
+		"chat": "צ'אט",
+		"upload": "העלאת מסמכים",
+		"documents": "מסמכים",
+		"settings": "הגדרות"
+	},
+	"confidence": {
+		"confirmed": "מאושר",
+		"partial": "חלקי",
+		"estimated": "מוערך",
+		"missing": "חסר"
+	}
+}

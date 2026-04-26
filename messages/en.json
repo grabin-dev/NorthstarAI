@@ -1,0 +1,27 @@
+{
+	"common": {
+		"appName": "Financial Planner",
+		"loading": "Loading...",
+		"error": "Error",
+		"retry": "Retry",
+		"save": "Save",
+		"cancel": "Cancel",
+		"delete": "Delete",
+		"confirm": "Confirm",
+		"signIn": "Sign In",
+		"signOut": "Sign Out"
+	},
+	"nav": {
+		"overview": "Overview",
+		"chat": "Chat",
+		"upload": "Upload Documents",
+		"documents": "Documents",
+		"settings": "Settings"
+	},
+	"confidence": {
+		"confirmed": "Confirmed",
+		"partial": "Partial",
+		"estimated": "Estimated",
+		"missing": "Missing"
+	}
+}
