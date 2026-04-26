@@ -1,29 +1,17 @@
-import {
-	boolean,
-	date,
-	jsonb,
-	pgTable,
-	text,
-	timestamp,
-	uniqueIndex,
-	uuid,
-} from 'drizzle-orm/pg-core'
+import { boolean, date, jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core'
 
-export const users = pgTable(
-	'users',
-	{
-		id: uuid('id').primaryKey().defaultRandom(),
-		clerkUserId: text('clerk_user_id').unique().notNull(),
-		email: text('email').unique().notNull(),
-		tgUserId: text('tg_user_id').unique(),
-		locale: text('locale').notNull().default('he-IL'),
-		jurisdiction: text('jurisdiction').notNull().default('IL'),
-		role: text('role').notNull().default('user'),
-		onboardingState: jsonb('onboarding_state').notNull().default({}),
-		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-		deletedAt: timestamp('deleted_at', { withTimezone: true }),
-	},
-)
+export const users = pgTable('users', {
+	id: uuid('id').primaryKey().defaultRandom(),
+	clerkUserId: text('clerk_user_id').unique().notNull(),
+	email: text('email').unique().notNull(),
+	tgUserId: text('tg_user_id').unique(),
+	locale: text('locale').notNull().default('he-IL'),
+	jurisdiction: text('jurisdiction').notNull().default('IL'),
+	role: text('role').notNull().default('user'),
+	onboardingState: jsonb('onboarding_state').notNull().default({}),
+	createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+	deletedAt: timestamp('deleted_at', { withTimezone: true }),
+})
 
 export const households = pgTable('households', {
 	id: uuid('id').primaryKey().defaultRandom(),

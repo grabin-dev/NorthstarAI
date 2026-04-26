@@ -6,13 +6,7 @@ export type Jurisdiction = z.infer<typeof JurisdictionSchema>
 export const UserRoleSchema = z.enum(['user', 'admin'])
 export type UserRole = z.infer<typeof UserRoleSchema>
 
-export const MaritalStatusSchema = z.enum([
-	'single',
-	'married',
-	'divorced',
-	'widowed',
-	'partnered',
-])
+export const MaritalStatusSchema = z.enum(['single', 'married', 'divorced', 'widowed', 'partnered'])
 
 export const HouseholdRoleSchema = z.enum(['primary', 'spouse', 'dependent_viewer'])
 
