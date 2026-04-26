@@ -5,6 +5,7 @@ describe('FinanceService', () => {
 	it('stores Form 106 extraction as income + tax events', async () => {
 		const incomeRepo = {
 			create: vi.fn().mockResolvedValue({ id: 'inc-1' }),
+			findByUser: vi.fn().mockResolvedValue([]),
 		}
 		const taxRepo = {
 			create: vi.fn().mockResolvedValue({ id: 'tax-1' }),

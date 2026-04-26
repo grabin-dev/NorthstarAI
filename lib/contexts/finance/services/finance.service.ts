@@ -1,4 +1,7 @@
 import type { CreateIncomeEvent, CreateTaxEvent } from '../domain/types'
+import type { IAccountRepository } from '../repositories/account.repository'
+import type { IIncomeRepository } from '../repositories/income.repository'
+import type { ITaxRepository } from '../repositories/tax.repository'
 
 type Form106Data = {
 	taxYear: number
@@ -21,24 +24,6 @@ type Form106Data = {
 		employer: bigint
 		pitzuimEmployer: bigint
 	}
-}
-
-export type IIncomeRepository = {
-	create(event: CreateIncomeEvent): Promise<{ id: string }>
-}
-
-export type ITaxRepository = {
-	create(event: CreateTaxEvent): Promise<{ id: string }>
-}
-
-export type IAccountRepository = {
-	findOrCreate(params: {
-		userId: string
-		institution: string
-		kind: string
-		displayName: string
-		currency: string
-	}): Promise<{ id: string }>
 }
 
 type StoreForm106Input = {
