@@ -1,33 +1,62 @@
 {
 	"name": "Finance Planner",
-	"image": "mcr.microsoft.com/devcontainers/typescript-node:22",
+	"dockerComposeFile": "docker-compose.yml",
+	"service": "app",
+	"workspaceFolder": "/workspace",
+
 	"features": {
-		"ghcr.io/devcontainers/features/docker-in-docker:2": {}
+		"ghcr.io/devcontainers/features/git:1": {},
+		"ghcr.io/devcontainers/features/github-cli:1": {}
 	},
+
 	"forwardPorts": [3000, 5432, 9000, 9001, 6333, 8080],
-	"postCreateCommand": "corepack enable && pnpm install && pnpm lefthook install",
+	"portsAttributes": {
+		"3000": { "label": "Next.js", "onAutoForward": "openBrowser" },
+		"5432": { "label": "Postgres", "onAutoForward": "silent" },
+		"9000": { "label": "Minio S3", "onAutoForward": "silent" },
+		"9001": { "label": "Minio Console", "onAutoForward": "ignore" },
+		"6333": { "label": "Qdrant", "onAutoForward": "silent" },
+		"8080": { "label": "Mem0", "onAutoForward": "silent" }
+	},
+
+	"postCreateCommand": ".devcontainer/setup.sh",
+
 	"customizations": {
 		"vscode": {
 			"extensions": [
 				"biomejs.biome",
 				"bradlc.vscode-tailwindcss",
-				"ms-azuretools.vscode-docker"
+				"ms-azuretools.vscode-docker",
+				"mikestead.dotenv",
+				"Prisma.prisma",
+				"ms-playwright.playwright",
+				"eamodio.gitlens"
 			],
 			"settings": {
 				"editor.defaultFormatter": "biomejs.biome",
 				"editor.formatOnSave": true,
-				"editor.tabSize": 4,
+				"editor.codeActionsOnSave": {
+					"quickfix.biome": "explicit",
+					"source.organizeImports.biome": "explicit"
+				},
 				"[typescript]": { "editor.defaultFormatter": "biomejs.biome" },
-				"[typescriptreact]": { "editor.defaultFormatter": "biomejs.biome" }
+				"[typescriptreact]": { "editor.defaultFormatter": "biomejs.biome" },
+				"[json]": { "editor.defaultFormatter": "biomejs.biome" },
+				"[jsonc]": { "editor.defaultFormatter": "biomejs.biome" },
+				"typescript.tsdk": "node_modules/typescript/lib",
+				"typescript.enablePromptUseWorkspaceTsdk": true,
+				"files.associations": { "*.css": "tailwindcss" },
+				"tailwindCSS.experimental.classRegex": [
+					["cva\\(([^)]*)\\)", "[\"'`]([^\"'`]*).*?[\"'`]"],
+					["cx\\(([^)]*)\\)", "(?:'|\"|`)([^']*)(?:'|\"|`)"]
+				],
+				"search.exclude": {
+					"**/node_modules": true,
+					"**/.next": true,
+					"**/db/migrations": true
+				},
+				"terminal.integrated.defaultProfile.linux": "bash"
 			}
 		}
-	},
-	"portsAttributes": {
-		"3000": { "label": "Next.js Dev", "onAutoForward": "openBrowser" },
-		"5432": { "label": "Postgres" },
-		"9000": { "label": "Minio S3" },
-		"9001": { "label": "Minio Console" },
-		"6333": { "label": "Qdrant" },
-		"8080": { "label": "Mem0" }
 	}
 }
