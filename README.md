@@ -1,36 +1,54 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Finance Planner
 
-## Getting Started
+Personal financial planner for Israeli users. Mobile-first, RTL-aware, LLM-powered document extraction and proactive planning.
 
-First, run the development server:
+## Quick Start
+
+### Prerequisites
+
+- Node.js 22+
+- pnpm 9+
+- Docker (for local dev services)
+
+### Local Development
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+# Install dependencies
+pnpm install
+
+# Start infrastructure (Postgres, Minio, Mem0, Qdrant)
+docker compose up -d
+
+# Copy env and configure
+cp .env.example .env.local
+# Edit .env.local with your Clerk and LiteLLM keys
+
+# Run migrations
+pnpm db:migrate
+
+# Start dev server
 pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### Commands
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Command | Description |
+|---|---|
+| `pnpm dev` | Start dev server (Turbopack) |
+| `pnpm build` | Production build |
+| `pnpm test` | Run tests |
+| `pnpm lint` | Biome check |
+| `pnpm typecheck` | TypeScript type check |
+| `pnpm db:generate` | Generate Drizzle migrations |
+| `pnpm db:migrate` | Apply migrations |
+| `pnpm db:studio` | Open Drizzle Studio |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Architecture
 
-## Learn More
+See `docs/superpowers/specs/2026-04-26-finance-platform-design.md` for the full design spec.
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **Stack:** Next.js 15 App Router, TypeScript (strict), Drizzle ORM, Postgres 16 + pgvector
+- **Auth:** Clerk
+- **LLM:** LiteLLM proxy (model-agnostic)
+- **Memory:** Mem0
+- **UI:** shadcn/ui + Tailwind + RTL (next-intl)
