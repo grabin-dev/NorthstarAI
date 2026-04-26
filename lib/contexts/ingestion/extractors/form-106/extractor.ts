@@ -1,0 +1,78 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import type { ILLMClient } from '@/lib/shared/clients/interfaces'
+import { registerExtractor } from '../registry'
+import type { ClassifierHint, ExtractorInput, ExtractorResult, IExtractor } from '../types'
+import type { Form106 } from './schema'
+import { Form106Schema } from './schema'
+
+const instructions = readFileSync(resolve(__dirname, 'instructions.md'), 'utf-8')
+
+export class Form106Extractor implements IExtractor<Form106> {
+	readonly key = 'form_106'
+	readonly displayName = {
+		he: 'טופס 106 — סיכום שנתי',
+		en: 'Form 106 — Annual Income Summary',
+	}
+	readonly jurisdiction = 'IL'
+	readonly classifierHints: ClassifierHint[] = [
+		{
+			textKeywords: ['טופס 106', '106 טופס'],
+			filenamePattern: /106/i,
+		},
+	]
+	readonly outputSchema = Form106Schema
+
+	private llm: ILLMClient
+
+	constructor(llm: ILLMClient) {
+		this.llm = llm
+	}
+
+	async extract(input: ExtractorInput): Promise<ExtractorResult<Form106>> {
+		const response = await this.llm.chat({
+			model: 'claude-sonnet-4-20250514',
+			messages: [
+				{
+					role: 'system',
+					content: `You are a document data extractor. Follow these instructions precisely:\n\n${instructions}`,
+				},
+				{
+					role: 'user',
+					content: `Extract Form 106 data from the following document text. Return ONLY valid JSON, no markdown fences or extra text.\n\nDocument (filename: ${input.filename}):\n\n${input.text}`,
+				},
+			],
+			temperature: 0,
+		})
+
+		let parsed: unknown
+		try {
+			parsed = JSON.parse(response.content)
+		} catch {
+			return {
+				status: 'failed',
+				reason: `LLM response is not valid JSON: ${response.content.slice(0, 200)}`,
+			}
+		}
+
+		const result = Form106Schema.safeParse(parsed)
+
+		if (result.success) {
+			return {
+				status: 'ok',
+				data: result.data,
+				confidence: 0.85,
+			}
+		}
+
+		return {
+			status: 'needs_review',
+			data: parsed as Partial<Form106>,
+			reason: `Schema validation failed: ${result.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')}`,
+		}
+	}
+}
+
+export function registerForm106(llm: ILLMClient) {
+	registerExtractor(new Form106Extractor(llm))
+}
