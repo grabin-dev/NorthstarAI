@@ -1,4 +1,11 @@
+import { FinanceService } from '../contexts/finance/services/finance.service'
 import { IdentityService } from '../contexts/identity/services/identity.service'
+import { registerForm106 } from '../contexts/ingestion/extractors/form-106/extractor'
+import { getExtractor, getExtractorHints } from '../contexts/ingestion/extractors/registry'
+import type { IDocumentRepository } from '../contexts/ingestion/repositories/document.repository'
+import { ClassificationService } from '../contexts/ingestion/services/classification.service'
+import { ExtractionService } from '../contexts/ingestion/services/extraction.service'
+import { LiquidityCalculatorV0 } from '../contexts/planning/calculators/liquidity.calculator'
 import { S3CompatBlobClient, VercelBlobClient } from './clients/blob.client'
 import type { IBlobClient, ILLMClient, IMemoryClient } from './clients/interfaces'
 import { LiteLLMClient } from './clients/llm.client'
@@ -18,6 +25,10 @@ export type Container = {
 	llm: ILLMClient
 	memory: IMemoryClient
 	identityService: IdentityService
+	classificationService: ClassificationService
+	extractionService: ExtractionService
+	financeService: FinanceService
+	liquidityCalculator: LiquidityCalculatorV0
 }
 
 let _container: Container | undefined
@@ -49,12 +60,49 @@ export function getContainer(): Container {
 			? new Mem0CloudClient(env.MEM0_API_KEY!)
 			: new Mem0SelfhostClient(env.MEM0_BASE_URL!)
 
-	// Identity context — uses stub repos until DB wired in Phase 1
+	// Identity context — uses stub repos until DB wired in Phase 2
 	const identityService = new IdentityService({
 		userRepo: {} as any,
 		householdRepo: {} as any,
 	})
 
-	_container = { env, eventBus, jobQueue, blob, llm, memory, identityService }
+	// Ingestion context — register extractors + classification + extraction
+	registerForm106(llm)
+
+	const classificationService = new ClassificationService(llm, getExtractorHints())
+
+	const docRepo = {} as IDocumentRepository
+	const extractionService = new ExtractionService(
+		classificationService,
+		docRepo,
+		getExtractor,
+		async (_blobUrl: string) => '',
+		async () => {},
+		async () => {},
+	)
+
+	// Finance context — stub repos until Drizzle wired
+	const financeService = new FinanceService({
+		incomeRepo: {} as any,
+		taxRepo: {} as any,
+		accountRepo: {} as any,
+	})
+
+	// Planning context
+	const liquidityCalculator = new LiquidityCalculatorV0()
+
+	_container = {
+		env,
+		eventBus,
+		jobQueue,
+		blob,
+		llm,
+		memory,
+		identityService,
+		classificationService,
+		extractionService,
+		financeService,
+		liquidityCalculator,
+	}
 	return _container
 }
