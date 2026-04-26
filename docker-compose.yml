@@ -35,18 +35,20 @@ services:
     volumes:
       - qdrant-data:/qdrant/storage
 
-  mem0:
-    image: mem0ai/mem0:latest
-    ports:
-      - "8080:8080"
-    environment:
-      OPENAI_BASE_URL: ${LITELLM_BASE_URL:-http://host.docker.internal:4000/v1}
-      OPENAI_API_KEY: ${LITELLM_API_KEY:-sk-placeholder}
-      QDRANT_HOST: qdrant
-      QDRANT_PORT: 6333
-    depends_on:
-      qdrant:
-        condition: service_started
+  # mem0: Uncomment when a working Mem0 OSS Docker image is available
+  # Currently using Mem0 Cloud in prod and stub client in dev
+  # mem0:
+  #   image: mem0ai/mem0:latest
+  #   ports:
+  #     - "8080:8080"
+  #   environment:
+  #     OPENAI_BASE_URL: ${LITELLM_BASE_URL:-http://host.docker.internal:4000/v1}
+  #     OPENAI_API_KEY: ${LITELLM_API_KEY:-sk-placeholder}
+  #     QDRANT_HOST: qdrant
+  #     QDRANT_PORT: 6333
+  #   depends_on:
+  #     qdrant:
+  #       condition: service_started
 
 volumes:
   pgdata:

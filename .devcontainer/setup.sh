@@ -18,7 +18,7 @@ if [ ! -f .env.local ]; then
     # Patch URLs to point to docker-compose service names
     sed -i 's|localhost:5432|db:5432|g' .env.local
     sed -i 's|localhost:9000|minio:9000|g' .env.local
-    sed -i 's|localhost:8080|mem0:8080|g' .env.local
+    sed -i 's|localhost:8080|mem0:8000|g' .env.local
     echo ""
     echo "  !! Edit .env.local with your Clerk + LiteLLM keys !!"
     echo ""
@@ -61,7 +61,7 @@ echo "  Services:"
 echo "    Postgres  → db:5432      (user: dev, db: finance)"
 echo "    Minio     → minio:9000   (console: minio:9001)"
 echo "    Qdrant    → qdrant:6333"
-echo "    Mem0      → mem0:8080"
+echo "    Mem0      → mem0:8000"
 echo ""
 echo "  Next steps:"
 echo "    1. Edit .env.local with your Clerk + LiteLLM API keys"

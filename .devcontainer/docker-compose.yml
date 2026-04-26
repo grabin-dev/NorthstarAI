@@ -17,9 +17,9 @@ services:
       S3_ACCESS_KEY_ID: minioadmin
       S3_SECRET_ACCESS_KEY: minioadmin
       S3_BUCKET: finance
-      # Memory — points to mem0 service
+      # Memory — stub for now (Mem0 cloud in prod, self-host optional)
       MEMORY_DRIVER: mem0_selfhost
-      MEM0_BASE_URL: http://mem0:8080
+      MEM0_BASE_URL: ${MEM0_BASE_URL:-}
       # App defaults
       DEFAULT_JURISDICTION: IL
       DEFAULT_LOCALE: he-IL
@@ -45,8 +45,6 @@ services:
       minio:
         condition: service_started
       qdrant:
-        condition: service_started
-      mem0:
         condition: service_started
     network_mode: service:db
 
@@ -79,16 +77,17 @@ services:
     volumes:
       - qdrant-data:/qdrant/storage
 
-  mem0:
-    image: mem0ai/mem0:latest
-    environment:
-      OPENAI_BASE_URL: ${LITELLM_BASE_URL:-http://host.docker.internal:4000/v1}
-      OPENAI_API_KEY: ${LITELLM_API_KEY:-placeholder}
-      QDRANT_HOST: qdrant
-      QDRANT_PORT: 6333
-    depends_on:
-      qdrant:
-        condition: service_started
+  # mem0: Uncomment when a working Mem0 OSS image is available
+  # mem0:
+  #   image: mem0ai/mem0:latest
+  #   environment:
+  #     OPENAI_BASE_URL: ${LITELLM_BASE_URL:-http://host.docker.internal:4000/v1}
+  #     OPENAI_API_KEY: ${LITELLM_API_KEY:-placeholder}
+  #     QDRANT_HOST: qdrant
+  #     QDRANT_PORT: 6333
+  #   depends_on:
+  #     qdrant:
+  #       condition: service_started
 
 volumes:
   pgdata:

@@ -9,14 +9,14 @@
 		"ghcr.io/devcontainers/features/github-cli:1": {}
 	},
 
-	"forwardPorts": [3000, 5432, 9000, 9001, 6333, 8080],
+	"forwardPorts": [3000, 5432, 9000, 9001, 6333, 8000],
 	"portsAttributes": {
 		"3000": { "label": "Next.js", "onAutoForward": "openBrowser" },
 		"5432": { "label": "Postgres", "onAutoForward": "silent" },
 		"9000": { "label": "Minio S3", "onAutoForward": "silent" },
 		"9001": { "label": "Minio Console", "onAutoForward": "ignore" },
 		"6333": { "label": "Qdrant", "onAutoForward": "silent" },
-		"8080": { "label": "Mem0", "onAutoForward": "silent" }
+		"8000": { "label": "Mem0", "onAutoForward": "silent" }
 	},
 
 	"postCreateCommand": ".devcontainer/setup.sh",
