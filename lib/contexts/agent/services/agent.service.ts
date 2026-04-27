@@ -1,8 +1,10 @@
 import type { LanguageModel } from 'ai'
+import type { IConversationRepository } from '@/lib/contexts/agent/repositories/conversation.repository'
 import { runAgentTurn } from '@/lib/contexts/agent/runtime/agent'
 import { createCiteDocumentTool } from '@/lib/contexts/agent/tools/cite-document'
 import { createGetDocumentExcerptTool } from '@/lib/contexts/agent/tools/get-document-excerpt'
 import { createQueryEventsTool } from '@/lib/contexts/agent/tools/query-events'
+import { createSearchKnowledgeTool } from '@/lib/contexts/agent/tools/search-knowledge'
 import type { IFinancialEventRepository } from '@/lib/contexts/finance/repositories/financial-event.repository'
 import type { IDocumentRepository } from '@/lib/contexts/ingestion/repositories/document.repository'
 
@@ -53,6 +55,10 @@ Behaviour:
 - After tool calls, ALWAYS produce a final natural-language answer for the
   user. Never end the turn with only tool calls — the user can't read raw
   tool output.
+- If the question is about Israeli tax law, rights, entitlements, benefits,
+  labor law, pensions, or government regulations, call \`search_knowledge\`
+  to look up authoritative information from Kol Zchut. Include the source URL
+  in your answer.
 - If a tool returns no results, say so explicitly. Don't invent data.
 - Be concise: 1–3 sentences by default; expand only if the user asks.`
 }
@@ -60,6 +66,7 @@ Behaviour:
 export class AgentService {
 	constructor(
 		private deps: {
+			conversationRepo: IConversationRepository
 			docRepo: IDocumentRepository
 			financialEventRepo: IFinancialEventRepository
 			model: LanguageModel
@@ -73,6 +80,22 @@ export class AgentService {
 		message: string
 		locale: string
 	}) {
+		// Find or create a persistent conversation for this user+channel
+		const conversation = await this.deps.conversationRepo.findOrCreate(
+			input.userId,
+			input.channel,
+		)
+
+		// Load recent conversation history from the DB
+		const history = await this.deps.conversationRepo.getRecentMessages(conversation.id)
+
+		// Persist the user message
+		await this.deps.conversationRepo.addMessage(conversation.id, 'user', input.message)
+
+		// TODO: persist assistant response — requires hooking into the streaming
+		// callback from runAgentTurn, which currently returns a Response directly.
+		// For now we only persist the user side of the conversation.
+
 		// Fetch the user's recent documents so the system prompt can list real IDs.
 		const docs = await this.deps.docRepo.findByUserId(input.userId, { limit: 30 })
 		const userDocs: UserDoc[] = docs.map((d) => ({
@@ -112,13 +135,15 @@ export class AgentService {
 					}))
 				},
 			}),
+			createSearchKnowledgeTool(),
 		]
 
 		return runAgentTurn({
 			userId: input.userId,
-			conversationId: input.conversationId,
+			conversationId: conversation.id,
 			channel: input.channel,
 			message: input.message,
+			history: history as Array<{ role: 'user' | 'assistant'; content: string }>,
 			tools,
 			model: this.deps.model,
 			systemPrompt: buildSystemPrompt(input.locale, userDocs),
