@@ -1,0 +1,41 @@
+import type { DrizzleClient } from '@/lib/shared/db/client'
+import { extractionVersions } from '../db/schema'
+import type {
+	CreateExtractionVersionInput,
+	ExtractionVersion,
+	IExtractionVersionRepository,
+} from './extraction-version.repository'
+
+export class DrizzleExtractionVersionRepository implements IExtractionVersionRepository {
+	constructor(private db: DrizzleClient) {}
+
+	async create(input: CreateExtractionVersionInput): Promise<ExtractionVersion> {
+		const rows = await this.db
+			.insert(extractionVersions)
+			.values({
+				documentId: input.documentId,
+				extractorKey: input.extractorKey,
+				extractorVersion: input.extractorVersion,
+				modelUsed: input.modelUsed ?? null,
+				status: input.status,
+				rawOutputJson: input.rawOutputJson as object,
+				confidenceScore: input.confidenceScore != null ? String(input.confidenceScore) : null,
+				finishedAt: new Date(),
+			})
+			.returning()
+		const row = rows[0]!
+
+		return {
+			id: row.id,
+			documentId: row.documentId,
+			extractorKey: row.extractorKey,
+			extractorVersion: row.extractorVersion,
+			modelUsed: row.modelUsed,
+			status: row.status as ExtractionVersion['status'],
+			rawOutputJson: row.rawOutputJson,
+			confidenceScore: row.confidenceScore != null ? Number(row.confidenceScore) : null,
+			startedAt: row.startedAt,
+			finishedAt: row.finishedAt,
+		}
+	}
+}
