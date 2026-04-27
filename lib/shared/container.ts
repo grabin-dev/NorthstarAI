@@ -1,3 +1,4 @@
+import { DrizzleConversationRepository } from '../contexts/agent/repositories/conversation.repository.drizzle'
 import { AgentService } from '../contexts/agent/services/agent.service'
 import { DrizzleAccountRepository } from '../contexts/finance/repositories/account.repository.drizzle'
 import type { IEquityRepository } from '../contexts/finance/repositories/equity.repository'
@@ -11,6 +12,8 @@ import { LLMExtractor } from '../contexts/ingestion/extractors/llm-extractor'
 import { registerExtractor, getExtractor, getExtractorHints } from '../contexts/ingestion/extractors/registry'
 import { registerEquityYearEndSummary } from '../contexts/ingestion/extractors/equity-year-end-summary/extractor'
 import { form106Definition } from '../contexts/ingestion/form-types/IL/form-106/definition'
+import { schwabHoldingsDefinition } from '../contexts/ingestion/form-types/IL/schwab-holdings/definition'
+import { trusteeStatementDefinition } from '../contexts/ingestion/form-types/IL/trustee-statement/definition'
 import {
 	registerFormType,
 	getFormType,
@@ -93,6 +96,8 @@ export function getContainer(): Container {
 
 	// Register form types (generic pipeline)
 	registerFormType(form106Definition)
+	registerFormType(schwabHoldingsDefinition)
+	registerFormType(trusteeStatementDefinition)
 
 	// Build generic LLM extractors from all registered form type definitions
 	for (const def of getAllFormTypes()) {
@@ -246,8 +251,9 @@ export function getContainer(): Container {
 	const liquidityCalculator = new LiquidityCalculatorV0()
 
 	// Agent context
+	const conversationRepo = new DrizzleConversationRepository(db)
 	const llmModel = getLiteLLMProvider().chat(env.LLM_MODEL_PLANNER)
-	const agentService = new AgentService({ docRepo, financialEventRepo, model: llmModel })
+	const agentService = new AgentService({ conversationRepo, docRepo, financialEventRepo, model: llmModel })
 
 	_container = {
 		env,
