@@ -18,14 +18,15 @@ export const CHART_COLORS = [
 	'var(--color-chart-8)',
 ] as const
 
-type ChartShellProps = ComponentProps<'div'> & {
-	title?: string
-	description?: string
-	loading?: boolean
-	empty?: boolean
-	emptyMessage?: string
-	height?: number
+type ChartShellProps = {
+	title?: string | undefined
+	description?: string | undefined
+	loading?: boolean | undefined
+	empty?: boolean | undefined
+	emptyMessage?: string | undefined
+	height?: number | undefined
 	children: ReactNode
+	className?: string | undefined
 }
 
 function ChartSkeleton({ height }: { height: number }) {
@@ -54,18 +55,17 @@ export function ChartShell({
 	height = 300,
 	children,
 	className,
-	...props
 }: ChartShellProps) {
 	if (loading) {
 		return (
-			<div data-slot="chart-shell" className={cn('flex flex-col gap-3', className)} {...props}>
+			<div data-slot="chart-shell" className={cn('flex flex-col gap-3', className)}>
 				<ChartSkeleton height={height} />
 			</div>
 		)
 	}
 
 	return (
-		<div data-slot="chart-shell" className={cn('flex flex-col gap-3', className)} {...props}>
+		<div data-slot="chart-shell" className={cn('flex flex-col gap-3', className)}>
 			{(title || description) && (
 				<div className="flex flex-col gap-0.5">
 					{title && <h3 className="text-foreground text-sm font-medium">{title}</h3>}
