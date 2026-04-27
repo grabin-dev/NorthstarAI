@@ -193,8 +193,9 @@ export function getContainer(): Container {
 	// Planning context
 	const liquidityCalculator = new LiquidityCalculatorV0()
 
-	// Agent context — cast bridges @ai-sdk/openai v3 model → ai LanguageModel; resolves after pnpm install with ai@^5
-	const llmModel = getLiteLLMProvider()(env.LLM_MODEL_PLANNER) as any
+	// Agent context — use .chat() (chat-completions API). The default callable
+	// targets the Responses API which NVIDIA Inference Hub doesn't expose.
+	const llmModel = getLiteLLMProvider().chat(env.LLM_MODEL_PLANNER)
 	const agentService = new AgentService({ docRepo, incomeRepo, model: llmModel })
 
 	_container = {

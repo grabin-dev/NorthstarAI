@@ -3,7 +3,9 @@ import type { ToolDefinition } from './types'
 
 const QueryEventsSchema = z.object({
 	kind: z.string().optional(),
-	year: z.number().optional(),
+	// LLM tool calls sometimes pass numeric args as strings (e.g. {"year":"2024"});
+	// coerce keeps the wire format permissive without weakening the runtime type.
+	year: z.coerce.number().optional(),
 })
 
 export type IncomeEvent = {
