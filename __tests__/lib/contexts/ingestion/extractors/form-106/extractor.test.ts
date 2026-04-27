@@ -97,4 +97,16 @@ describe('Form106Extractor', () => {
 		expect(extractor.classifierHints[0]?.textKeywords).toContain('טופס 106')
 		expect(extractor.jurisdiction).toBe('IL')
 	})
+
+	it('passes process.env.LLM_MODEL_EXTRACTOR as the model name', async () => {
+		process.env.LLM_MODEL_EXTRACTOR = 'nvcf/test/extractor-model'
+		const llm = { chat: vi.fn().mockResolvedValue({
+			content: '{}', model: 'x', tokensIn: 0, tokensOut: 0, costUsdMilli: 0,
+		})}
+		const e = new Form106Extractor(llm as any)
+		await e.extract({ documentId:'d', userId:'u', text:'t', blobUrl:'b', filename:'f', mime:'application/pdf' })
+		expect(llm.chat).toHaveBeenCalledWith(expect.objectContaining({
+			model: 'nvcf/test/extractor-model',
+		}))
+	})
 })

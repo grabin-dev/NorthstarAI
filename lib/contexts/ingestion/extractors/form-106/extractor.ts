@@ -34,7 +34,7 @@ export class Form106Extractor implements IExtractor<Form106> {
 
 	async extract(input: ExtractorInput): Promise<ExtractorResult<Form106>> {
 		const response = await this.llm.chat({
-			model: 'claude-sonnet-4-20250514',
+			model: process.env.LLM_MODEL_EXTRACTOR ?? 'gpt-4o',
 			messages: [
 				{
 					role: 'system',
