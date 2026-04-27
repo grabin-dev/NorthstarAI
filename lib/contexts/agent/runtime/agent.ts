@@ -1,5 +1,5 @@
-import { streamText, tool as aiTool } from 'ai'
-import type { LanguageModel } from 'ai'
+import type { LanguageModel, ToolSet } from 'ai'
+import { tool as aiTool, stepCountIs, streamText } from 'ai'
 import type { ToolDefinition } from '@/lib/contexts/agent/tools/types'
 
 type RunInput = {
@@ -13,31 +13,32 @@ type RunInput = {
 	systemPrompt: string
 }
 
-/** Convert internal ToolDefinition[] to AI SDK tool record */
-function toAITools(defs: ToolDefinition[], context: { userId: string }) {
-	const out: Record<string, any> = {}
+/**
+ * Convert internal ToolDefinition[] to AI SDK ToolSet.
+ * The AI SDK v5 `tool()` factory has a heavily-generic signature that fights
+ * with strict-mode `exactOptionalPropertyTypes` when we hand it Zod schemas
+ * via a generic helper, so we cast through `unknown` once at this boundary.
+ */
+function toAITools(defs: ToolDefinition[], context: { userId: string }): ToolSet {
+	const out: Record<string, unknown> = {}
 	for (const d of defs) {
 		out[d.name] = aiTool({
 			description: d.description,
-			parameters: d.schema as any,
+			inputSchema: d.schema as never,
 			execute: async (args: unknown) => d.execute(args, context),
 		})
 	}
-	return out
+	return out as ToolSet
 }
 
 export async function runAgentTurn(input: RunInput): Promise<Response> {
-	const messages = [
-		...(input.history ?? []),
-		{ role: 'user' as const, content: input.message },
-	]
+	const messages = [...(input.history ?? []), { role: 'user' as const, content: input.message }]
 	const result = streamText({
-		// Cast bridges @ai-sdk/openai v3 model → ai v4/v5 streamText; safe after pnpm install with ai@^5
-		model: input.model as any,
+		model: input.model,
 		system: input.systemPrompt,
 		messages,
 		tools: toAITools(input.tools, { userId: input.userId }),
-		maxSteps: 5,
+		stopWhen: stepCountIs(5),
 	})
-	return result.toDataStreamResponse()
+	return result.toUIMessageStreamResponse()
 }
