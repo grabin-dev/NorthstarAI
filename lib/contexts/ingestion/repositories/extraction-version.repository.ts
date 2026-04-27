@@ -16,4 +16,5 @@ export type ExtractionVersion = CreateExtractionVersionInput & {
 
 export interface IExtractionVersionRepository {
 	create(input: CreateExtractionVersionInput): Promise<ExtractionVersion>
+	findByDocumentId(documentId: string): Promise<ExtractionVersion[]>
 }

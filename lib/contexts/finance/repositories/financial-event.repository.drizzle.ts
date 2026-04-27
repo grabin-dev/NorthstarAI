@@ -99,4 +99,13 @@ export class DrizzleFinancialEventRepository implements IFinancialEventRepositor
 
 		return rows.map(rowToEvent)
 	}
+
+	async findByDocumentId(documentId: string): Promise<FinancialEvent[]> {
+		const rows = await this.db
+			.select()
+			.from(financialEvents)
+			.where(eq(financialEvents.documentId, documentId))
+
+		return rows.map(rowToEvent)
+	}
 }

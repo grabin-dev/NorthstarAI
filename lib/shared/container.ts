@@ -23,6 +23,7 @@ import type { IDocumentRepository } from '../contexts/ingestion/repositories/doc
 import { DrizzleDocumentRepository } from '../contexts/ingestion/repositories/document.repository.drizzle'
 import type { IExtractionBacklogRepository } from '../contexts/ingestion/repositories/extraction-backlog.repository'
 import { DrizzleExtractionBacklogRepository } from '../contexts/ingestion/repositories/extraction-backlog.repository.drizzle'
+import type { IExtractionVersionRepository } from '../contexts/ingestion/repositories/extraction-version.repository'
 import { DrizzleExtractionVersionRepository } from '../contexts/ingestion/repositories/extraction-version.repository.drizzle'
 import { ClassificationService } from '../contexts/ingestion/services/classification.service'
 import { ExtractionService } from '../contexts/ingestion/services/extraction.service'
@@ -53,6 +54,7 @@ export type Container = {
 	docRepo: IDocumentRepository
 	equityRepo: IEquityRepository
 	extractionBacklogRepo: IExtractionBacklogRepository
+	extractionVersionRepo: IExtractionVersionRepository
 	identityService: IdentityService
 	classificationService: ClassificationService
 	extractionService: ExtractionService
@@ -267,6 +269,7 @@ export function getContainer(): Container {
 		docRepo,
 		equityRepo,
 		extractionBacklogRepo,
+		extractionVersionRepo,
 		identityService,
 		classificationService,
 		extractionService,

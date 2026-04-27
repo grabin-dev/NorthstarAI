@@ -66,6 +66,11 @@ export class FinanceService {
 		return this.financialEventRepo.findByUser(userId, { category: 'tax' })
 	}
 
+	/** All financial events linked to a specific document. */
+	async getEventsByDocumentId(documentId: string) {
+		return this.financialEventRepo.findByDocumentId(documentId)
+	}
+
 	async storeEquityYearEndExtraction(input: StoreEquityYearEndInput): Promise<void> {
 		if (!this.equityRepo) throw new Error('FinanceService: equityRepo not configured')
 		const { userId, documentId, extractionVersionId, data } = input

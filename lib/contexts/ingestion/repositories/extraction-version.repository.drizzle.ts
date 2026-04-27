@@ -1,3 +1,4 @@
+import { desc, eq } from 'drizzle-orm'
 import type { DrizzleClient } from '@/lib/shared/db/client'
 import { extractionVersions } from '../db/schema'
 import type {
@@ -5,6 +6,23 @@ import type {
 	ExtractionVersion,
 	IExtractionVersionRepository,
 } from './extraction-version.repository'
+
+function rowToExtractionVersion(
+	row: typeof extractionVersions.$inferSelect,
+): ExtractionVersion {
+	return {
+		id: row.id,
+		documentId: row.documentId,
+		extractorKey: row.extractorKey,
+		extractorVersion: row.extractorVersion,
+		modelUsed: row.modelUsed,
+		status: row.status as ExtractionVersion['status'],
+		rawOutputJson: row.rawOutputJson,
+		confidenceScore: row.confidenceScore != null ? Number(row.confidenceScore) : null,
+		startedAt: row.startedAt,
+		finishedAt: row.finishedAt,
+	}
+}
 
 export class DrizzleExtractionVersionRepository implements IExtractionVersionRepository {
 	constructor(private db: DrizzleClient) {}
@@ -25,17 +43,16 @@ export class DrizzleExtractionVersionRepository implements IExtractionVersionRep
 			.returning()
 		const row = rows[0]!
 
-		return {
-			id: row.id,
-			documentId: row.documentId,
-			extractorKey: row.extractorKey,
-			extractorVersion: row.extractorVersion,
-			modelUsed: row.modelUsed,
-			status: row.status as ExtractionVersion['status'],
-			rawOutputJson: row.rawOutputJson,
-			confidenceScore: row.confidenceScore != null ? Number(row.confidenceScore) : null,
-			startedAt: row.startedAt,
-			finishedAt: row.finishedAt,
-		}
+		return rowToExtractionVersion(row)
+	}
+
+	async findByDocumentId(documentId: string): Promise<ExtractionVersion[]> {
+		const rows = await this.db
+			.select()
+			.from(extractionVersions)
+			.where(eq(extractionVersions.documentId, documentId))
+			.orderBy(desc(extractionVersions.startedAt))
+
+		return rows.map(rowToExtractionVersion)
 	}
 }

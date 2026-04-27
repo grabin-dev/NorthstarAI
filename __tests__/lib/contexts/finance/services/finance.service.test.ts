@@ -16,6 +16,7 @@ describe('FinanceService', () => {
 					eventDate: '2025-12-31',
 				},
 			]),
+			findByDocumentId: vi.fn().mockResolvedValue([]),
 		}
 		const accountRepo = { findOrCreate: vi.fn() }
 
@@ -34,6 +35,7 @@ describe('FinanceService', () => {
 			create: vi.fn(),
 			createMany: vi.fn(),
 			findByUser: vi.fn().mockResolvedValue([]),
+			findByDocumentId: vi.fn().mockResolvedValue([]),
 		}
 		const accountRepo = { findOrCreate: vi.fn() }
 

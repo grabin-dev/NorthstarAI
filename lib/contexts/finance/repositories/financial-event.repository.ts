@@ -12,4 +12,5 @@ export interface IFinancialEventRepository {
 			jurisdiction?: string | undefined
 		},
 	): Promise<FinancialEvent[]>
+	findByDocumentId(documentId: string): Promise<FinancialEvent[]>
 }

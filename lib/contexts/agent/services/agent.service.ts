@@ -9,6 +9,7 @@ import { createListMissingFormsTool } from '@/lib/contexts/agent/tools/list-miss
 import { createQueryEventsTool } from '@/lib/contexts/agent/tools/query-events'
 import { createRememberTool, createForgetTool } from '@/lib/contexts/agent/tools/remember'
 import { createSearchKnowledgeTool } from '@/lib/contexts/agent/tools/search-knowledge'
+import { buildUserSnapshot } from '@/lib/contexts/agent/services/user-snapshot'
 import type { IFinancialEventRepository } from '@/lib/contexts/finance/repositories/financial-event.repository'
 import type { IMemoryClient } from '@/lib/shared/clients/interfaces'
 import type { IDocumentRepository } from '@/lib/contexts/ingestion/repositories/document.repository'
@@ -34,6 +35,7 @@ function buildSystemPrompt(
 	locale: string,
 	docs: UserDoc[],
 	memories: Array<{ id: string; content: string }> = [],
+	financialSnapshot: string = '',
 ): string {
 	const docList =
 		docs.length > 0
@@ -51,6 +53,10 @@ function buildSystemPrompt(
 			? `\nThings you remember about this user:\n${memories.map((m) => `- [${m.id}] ${m.content}`).join('\n')}\n`
 			: ''
 
+	const snapshotSection = financialSnapshot
+		? `\nFinancial context (pre-computed snapshot — use this to answer simple questions directly, only call tools for detailed queries or data not in the snapshot):\n${financialSnapshot}\n`
+		: ''
+
 	return `You are a professional personal-finance planner.
 
 Locale rule (highest priority):
@@ -60,10 +66,12 @@ Locale rule (highest priority):
 
 User's documents (use these exact IDs when calling cite_document):
 ${docList}
-${memorySection}
+${memorySection}${snapshotSection}
 Behaviour:
-- If the question needs financial data, call \`query_events\` to fetch income
-  events. Don't guess numbers.
+- Use the financial snapshot above to answer simple questions directly. Only
+  call tools for detailed queries or data not in the snapshot.
+- If the question needs financial data beyond the snapshot, call \`query_events\`
+  to fetch income events. Don't guess numbers.
 - When you reference a number that came from a document, also call
   \`cite_document\` (in addition to your text answer, not instead of it).
   Pass the EXACT id from the list above — do not invent IDs.
@@ -120,8 +128,44 @@ export class AgentService {
 		// callback from runAgentTurn, which currently returns a Response directly.
 		// For now we only persist the user side of the conversation.
 
-		// Fetch the user's recent documents so the system prompt can list real IDs.
-		const docs = await this.deps.docRepo.findByUserId(input.userId, { limit: 30 })
+		// Fetch docs, financial snapshot, and memories in parallel.
+		const docsPromise = this.deps.docRepo.findByUserId(input.userId, { limit: 30 })
+
+		const snapshotPromise = buildUserSnapshot({
+			userId: input.userId,
+			financialEventRepo: this.deps.financialEventRepo,
+			docRepo: this.deps.docRepo,
+		}).catch((err) => {
+			logger.warn(
+				{ error: err instanceof Error ? err.message : String(err) },
+				'user-snapshot:build failed — continuing without snapshot',
+			)
+			return ''
+		})
+
+		const memoryPromise = (async () => {
+			try {
+				const searchPromise = this.deps.memoryClient.search(input.userId, input.message, 5)
+				const timeoutPromise = new Promise<never>((_, reject) =>
+					setTimeout(() => reject(new Error('memory search timeout')), MEMORY_SEARCH_TIMEOUT_MS),
+				)
+				const results = await Promise.race([searchPromise, timeoutPromise])
+				return results.map((r) => ({ id: r.id, content: r.content }))
+			} catch (err) {
+				logger.warn(
+					{ error: err instanceof Error ? err.message : String(err) },
+					'memory:search failed — continuing without memory context',
+				)
+				return [] as Array<{ id: string; content: string }>
+			}
+		})()
+
+		const [docs, financialSnapshot, memories] = await Promise.all([
+			docsPromise,
+			snapshotPromise,
+			memoryPromise,
+		])
+
 		const userDocs: UserDoc[] = docs.map((d) => ({
 			id: d.id,
 			title: d.originalFilename,
@@ -129,22 +173,6 @@ export class AgentService {
 			year: d.detectedYear ?? null,
 			uploadedAt: d.uploadedAt.toISOString(),
 		}))
-
-		// Search for relevant memories — timeout so a slow/unreachable Mem0 doesn't block chat.
-		let memories: Array<{ id: string; content: string }> = []
-		try {
-			const searchPromise = this.deps.memoryClient.search(input.userId, input.message, 5)
-			const timeoutPromise = new Promise<never>((_, reject) =>
-				setTimeout(() => reject(new Error('memory search timeout')), MEMORY_SEARCH_TIMEOUT_MS),
-			)
-			const results = await Promise.race([searchPromise, timeoutPromise])
-			memories = results.map((r) => ({ id: r.id, content: r.content }))
-		} catch (err) {
-			logger.warn(
-				{ error: err instanceof Error ? err.message : String(err) },
-				'memory:search failed — continuing without memory context',
-			)
-		}
 
 		const tools = [
 			createCiteDocumentTool(),
@@ -210,7 +238,7 @@ export class AgentService {
 			history: history as Array<{ role: 'user' | 'assistant'; content: string }>,
 			tools,
 			model: this.deps.model,
-			systemPrompt: buildSystemPrompt(input.locale, userDocs, memories),
+			systemPrompt: buildSystemPrompt(input.locale, userDocs, memories, financialSnapshot),
 		})
 	}
 }
