@@ -23,6 +23,11 @@ export type CreateVestingEventInput = {
 
 export type EquityGrant = CreateEquityGrantInput & { id: string }
 
+export type EquityGrantWithVested = EquityGrant & {
+	/** Sum of vesting_events.shares_vested for this grant (x 10000). */
+	sharesVested: bigint
+}
+
 export type EquityHoldingRow = {
 	grantId: string
 	grantIdExternal: string | null
@@ -39,6 +44,8 @@ export interface IEquityRepository {
 	 * this layer (Phase 2 proper will join equity_transactions).
 	 */
 	listVestedHoldings(userId: string): Promise<EquityHoldingRow[]>
+	/** Returns all grants for a user, each enriched with total vested shares. */
+	listGrants(userId: string): Promise<EquityGrantWithVested[]>
 	findGrantByExternalId(
 		userId: string,
 		grantIdExternal: string,

@@ -17,7 +17,10 @@
 		"chat": "Chat",
 		"upload": "Upload Documents",
 		"documents": "Documents",
-		"settings": "Settings"
+		"settings": "Settings",
+		"equity": "Equity",
+		"taxes": "Taxes",
+		"alerts": "Alerts"
 	},
 	"confidence": {
 		"confirmed": "Confirmed",
@@ -47,5 +50,44 @@
 		"getStartedSubtitle": "Upload a Form 106 from your employer so we can compute your tax picture",
 		"getStartedBody": "Once uploaded, the system extracts the data automatically and shows your financial overview.",
 		"thisYearSalary": "This year's salary"
+	},
+	"equity": {
+		"title": "Equity",
+		"empty": "No equity grants yet",
+		"emptyDescription": "Upload an equity statement or trustee year-end report to see your grants here.",
+		"grantsTable": "Equity grants",
+		"colGrantId": "Grant ID",
+		"colInstrument": "Instrument",
+		"colSharesTotal": "Shares total",
+		"colTaxTrack": "Tax track",
+		"colVested": "Vested",
+		"colUnvested": "Unvested"
+	},
+	"taxes": {
+		"title": "Tax summary",
+		"empty": "No tax data yet",
+		"emptyDescription": "Upload a Form 106 to see your tax summary.",
+		"yearLabel": "Year:",
+		"totalTaxWithheld": "Total tax withheld",
+		"incomeTax": "Income tax",
+		"bituachLeumi": "Bituach Leumi",
+		"healthTax": "Health tax"
+	},
+	"settings": {
+		"title": "Settings",
+		"profileTitle": "Account details",
+		"profileDescription": "Your account information",
+		"email": "Email",
+		"locale": "Locale",
+		"jurisdiction": "Jurisdiction",
+		"role": "Role",
+		"readOnly": "These settings are read-only for now. Editing will be available in a future release."
+	},
+	"alerts": {
+		"title": "Alerts",
+		"empty": "No alerts",
+		"emptyDescription": "When items need your attention, they will appear here.",
+		"backlogTitle": "Items awaiting processing",
+		"backlogItem": "Document {docId}... pending processing"
 	}
 }

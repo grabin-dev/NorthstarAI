@@ -17,7 +17,10 @@
 		"chat": "צ'אט",
 		"upload": "העלאת מסמכים",
 		"documents": "מסמכים",
-		"settings": "הגדרות"
+		"settings": "הגדרות",
+		"equity": "מניות",
+		"taxes": "מיסים",
+		"alerts": "התראות"
 	},
 	"confidence": {
 		"confirmed": "מאושר",
@@ -47,5 +50,44 @@
 		"getStartedSubtitle": "העלו טופס 106 מהמעסיק כדי שנוכל לחשב את תמונת המס שלכם",
 		"getStartedBody": "לאחר העלאת המסמך, המערכת תחלץ את הנתונים באופן אוטומטי ותציג את סקירת המצב הפיננסי שלכם.",
 		"thisYearSalary": "שכר השנה"
+	},
+	"equity": {
+		"title": "מניות",
+		"empty": "אין הקצאות מניות עדיין",
+		"emptyDescription": "העלו מסמך הקצאת מניות או דוח שנתי מהנאמן כדי להציג את המניות שלכם.",
+		"grantsTable": "הקצאות מניות",
+		"colGrantId": "מזהה הקצאה",
+		"colInstrument": "מכשיר",
+		"colSharesTotal": "סה\"כ מניות",
+		"colTaxTrack": "מסלול מס",
+		"colVested": "הבשילו",
+		"colUnvested": "לא הבשילו"
+	},
+	"taxes": {
+		"title": "סיכום מס",
+		"empty": "אין נתוני מס עדיין",
+		"emptyDescription": "העלו טופס 106 כדי לראות את סיכום המס שלכם.",
+		"yearLabel": "שנה:",
+		"totalTaxWithheld": "סה\"כ מס שנוכה",
+		"incomeTax": "מס הכנסה",
+		"bituachLeumi": "ביטוח לאומי",
+		"healthTax": "מס בריאות"
+	},
+	"settings": {
+		"title": "הגדרות",
+		"profileTitle": "פרטי חשבון",
+		"profileDescription": "מידע על החשבון שלכם",
+		"email": "דוא\"ל",
+		"locale": "שפה",
+		"jurisdiction": "תחום שיפוט",
+		"role": "תפקיד",
+		"readOnly": "הגדרות אלו הן לקריאה בלבד כרגע. עריכה תתאפשר בגרסה הבאה."
+	},
+	"alerts": {
+		"title": "התראות",
+		"empty": "אין התראות",
+		"emptyDescription": "כשיהיו פריטים הדורשים את תשומת לבכם, הם יופיעו כאן.",
+		"backlogTitle": "פריטים ממתינים לעיבוד",
+		"backlogItem": "מסמך {docId}... ממתין לעיבוד"
 	}
 }

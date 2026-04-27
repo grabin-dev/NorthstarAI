@@ -1,16 +1,20 @@
 'use client'
 
 import { UserButton } from '@clerk/nextjs'
-import { FileText, LayoutDashboard, MessageSquare, Upload } from 'lucide-react'
+import { Bell, FileText, Landmark, LayoutDashboard, MessageSquare, Receipt, Settings2, Upload } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 
 const navItems = [
 	{ key: 'overview', href: '/overview', icon: LayoutDashboard },
+	{ key: 'equity', href: '/equity', icon: Landmark },
+	{ key: 'taxes', href: '/taxes', icon: Receipt },
 	{ key: 'chat', href: '/chat', icon: MessageSquare },
 	{ key: 'upload', href: '/upload', icon: Upload },
 	{ key: 'documents', href: '/documents', icon: FileText },
+	{ key: 'alerts', href: '/alerts', icon: Bell },
+	{ key: 'settings', href: '/settings', icon: Settings2 },
 ] as const
 
 export function AppShell({ children }: { children: React.ReactNode }) {

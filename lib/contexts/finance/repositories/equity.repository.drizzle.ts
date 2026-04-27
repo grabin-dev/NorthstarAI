@@ -5,6 +5,7 @@ import type {
 	CreateEquityGrantInput,
 	CreateVestingEventInput,
 	EquityGrant,
+	EquityGrantWithVested,
 	EquityHoldingRow,
 	IEquityRepository,
 } from './equity.repository'
@@ -78,6 +79,51 @@ export class DrizzleEquityRepository implements IEquityRepository {
 			grantId: r.grantId,
 			grantIdExternal: r.grantIdExternal,
 			instrument: r.instrument,
+			sharesVested: BigInt(r.sharesVested),
+		}))
+	}
+
+	async listGrants(userId: string): Promise<EquityGrantWithVested[]> {
+		const rows = await this.db
+			.select({
+				id: equityGrants.id,
+				userId: equityGrants.userId,
+				grantIdExternal: equityGrants.grantIdExternal,
+				instrument: equityGrants.instrument,
+				grantedAt: equityGrants.grantedAt,
+				sharesTotal: equityGrants.sharesTotal,
+				taxTrack: equityGrants.taxTrack,
+				grantPriceUsdMinor: equityGrants.grantPriceUsdMinor,
+				sourceDocId: equityGrants.sourceDocId,
+				extractionVersionId: equityGrants.extractionVersionId,
+				sharesVested: sql<string>`coalesce(sum(${vestingEvents.sharesVested}), 0)`,
+			})
+			.from(equityGrants)
+			.leftJoin(vestingEvents, eq(vestingEvents.grantId, equityGrants.id))
+			.where(eq(equityGrants.userId, userId))
+			.groupBy(
+				equityGrants.id,
+				equityGrants.userId,
+				equityGrants.grantIdExternal,
+				equityGrants.instrument,
+				equityGrants.grantedAt,
+				equityGrants.sharesTotal,
+				equityGrants.taxTrack,
+				equityGrants.grantPriceUsdMinor,
+				equityGrants.sourceDocId,
+				equityGrants.extractionVersionId,
+			)
+		return rows.map((r) => ({
+			id: r.id,
+			userId: r.userId,
+			grantIdExternal: r.grantIdExternal,
+			instrument: r.instrument,
+			grantedAt: r.grantedAt,
+			sharesTotal: r.sharesTotal,
+			taxTrack: r.taxTrack,
+			grantPriceUsdMinor: r.grantPriceUsdMinor,
+			sourceDocId: r.sourceDocId,
+			extractionVersionId: r.extractionVersionId,
 			sharesVested: BigInt(r.sharesVested),
 		}))
 	}
