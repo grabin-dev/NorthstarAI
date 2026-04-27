@@ -35,6 +35,7 @@ import { InMemoryEventBus } from './event-bus/in-memory.event-bus'
 import type { IEventBus } from './event-bus/types'
 import { buildJobExecutor } from './job-queue/executor'
 import type { IJobQueue } from './job-queue/types'
+import { VercelJobQueue } from './job-queue/vercel.job-queue'
 import { WaitUntilJobQueue } from './job-queue/wait-until.job-queue'
 import { logger } from './telemetry/logger'
 
@@ -196,44 +197,50 @@ export function getContainer(): Container {
 		},
 	)
 
-	// Job queue (must come after extractionService)
-	const jobQueue: IJobQueue = new WaitUntilJobQueue(
-		buildJobExecutor({
-			'extract-document': async (payload: {
-				documentId: string
-				userId: string
-				hint?: string
-			}) => {
-				logger.info({ kind: 'extract-document', documentId: payload.documentId }, 'job:start')
-				try {
-					const result = await extractionService.processDocument(
-						payload.documentId,
-						payload.userId,
-						payload.hint,
-					)
-					logger.info(
-						{
-							documentId: payload.documentId,
-							status: result.status,
-							extractorKey: 'extractorKey' in result ? result.extractorKey : undefined,
-							reason: 'reason' in result ? result.reason : undefined,
-						},
-						'job:complete',
-					)
-				} catch (err) {
-					logger.error(
-						{
-							documentId: payload.documentId,
-							error: err instanceof Error ? err.message : String(err),
-							stack: err instanceof Error ? err.stack : undefined,
-						},
-						'job:error',
-					)
-					throw err
-				}
-			},
-		}),
-	)
+	// Job queue — Vercel uses self-invoke for isolated function lifetime;
+	// devcontainer uses in-process executor.
+	const jobQueue: IJobQueue = process.env.VERCEL
+		? new VercelJobQueue()
+		: new WaitUntilJobQueue(
+				buildJobExecutor({
+					'extract-document': async (payload: {
+						documentId: string
+						userId: string
+						hint?: string
+					}) => {
+						logger.info(
+							{ kind: 'extract-document', documentId: payload.documentId },
+							'job:start',
+						)
+						try {
+							const result = await extractionService.processDocument(
+								payload.documentId,
+								payload.userId,
+								payload.hint,
+							)
+							logger.info(
+								{
+									documentId: payload.documentId,
+									status: result.status,
+									extractorKey: 'extractorKey' in result ? result.extractorKey : undefined,
+									reason: 'reason' in result ? result.reason : undefined,
+								},
+								'job:complete',
+							)
+						} catch (err) {
+							logger.error(
+								{
+									documentId: payload.documentId,
+									error: err instanceof Error ? err.message : String(err),
+									stack: err instanceof Error ? err.stack : undefined,
+								},
+								'job:error',
+							)
+							throw err
+						}
+					},
+				}),
+			)
 
 	// Planning context
 	const liquidityCalculator = new LiquidityCalculatorV0()

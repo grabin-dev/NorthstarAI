@@ -45,6 +45,7 @@ export const serverEnvSchema = z.object({
 
 	// Security
 	PII_DECRYPT_KEY: z.string().min(1).default('dev-only-key-replace-in-prod'),
+	INTERNAL_API_SECRET: z.string().min(1).default('dev-internal-secret'),
 
 	// App
 	NEXT_PUBLIC_APP_URL: z.string().default('http://localhost:3000'),
