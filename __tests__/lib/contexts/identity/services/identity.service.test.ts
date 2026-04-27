@@ -41,6 +41,11 @@ class FakeUserRepository implements IUserRepository {
 		const user = this.users.find((u) => u.id === userId)
 		if (user) user.tgUserId = tgUserId
 	}
+
+	async updateOnboardingState(userId: string, state: Record<string, unknown>): Promise<void> {
+		const user = this.users.find((u) => u.id === userId)
+		if (user) user.onboardingState = state
+	}
 }
 
 class FakeHouseholdRepository implements IHouseholdRepository {
