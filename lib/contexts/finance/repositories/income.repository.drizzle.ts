@@ -27,7 +27,7 @@ export class DrizzleIncomeRepository implements IIncomeRepository {
 
 	async findByUser(
 		userId: string,
-		filters?: { year?: number | undefined } | undefined,
+		filters?: { year?: number | undefined; kind?: string | undefined } | undefined,
 	): Promise<
 		Array<{
 			id: string
@@ -44,6 +44,10 @@ export class DrizzleIncomeRepository implements IIncomeRepository {
 		if (filters?.year !== undefined) {
 			conditions.push(gte(incomeEvents.eventDate, `${filters.year}-01-01`))
 			conditions.push(lt(incomeEvents.eventDate, `${filters.year + 1}-01-01`))
+		}
+
+		if (filters?.kind !== undefined) {
+			conditions.push(eq(incomeEvents.kind, filters.kind))
 		}
 
 		const rows = await this.db
