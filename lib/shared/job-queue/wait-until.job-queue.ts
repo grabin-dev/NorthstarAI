@@ -40,7 +40,11 @@ export class WaitUntilJobQueue implements IJobQueue {
 				void run()
 			}, opts.delayMs)
 		} else {
-			void run()
+			// Await the work inline so it survives Next.js request-scope
+			// teardown in dev. In a Vercel deployment we'd swap this implementation
+			// for one that calls platform `waitUntil()`, which keeps the function
+			// alive after the response is sent — same semantic, different runtime.
+			await run()
 		}
 
 		return ref

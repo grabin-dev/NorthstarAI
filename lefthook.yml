@@ -8,10 +8,16 @@ pre-commit:
     typecheck:
       run: pnpm tsc --noEmit
     no-console-log:
+      # scripts/ are CLI debug utilities — console output is intentional
       glob: "*.{ts,tsx}"
+      exclude:
+        - "scripts/*"
       run: "! grep -rn 'console\\.log' {staged_files}"
     no-only-skip:
       glob: "*.test.{ts,tsx}"
       run: "! grep -rn '\\.only\\|\\.skip' {staged_files}"
     secret-scan:
+      # lefthook.yml itself names the patterns; skip self-matches
+      exclude:
+        - "lefthook.yml"
       run: "! grep -rn 'sk_live\\|sk_test\\|whsec_\\|PRIVATE_KEY' {staged_files}"

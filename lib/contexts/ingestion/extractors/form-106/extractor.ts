@@ -11,6 +11,17 @@ const instructions = readFileSync(
 	'utf-8',
 )
 
+/**
+ * Strip ```json … ``` (or plain ```…```) fences that some models prepend
+ * despite being told not to. Only strips outermost fences; inner content is
+ * untouched.
+ */
+function stripJsonFences(s: string): string {
+	const trimmed = s.trim()
+	const fenced = trimmed.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i)
+	return fenced ? (fenced[1] ?? trimmed) : trimmed
+}
+
 export class Form106Extractor implements IExtractor<Form106> {
 	readonly key = 'form_106'
 	readonly displayName = {
@@ -50,7 +61,7 @@ export class Form106Extractor implements IExtractor<Form106> {
 
 		let parsed: unknown
 		try {
-			parsed = JSON.parse(response.content)
+			parsed = JSON.parse(stripJsonFences(response.content))
 		} catch {
 			return {
 				status: 'failed',

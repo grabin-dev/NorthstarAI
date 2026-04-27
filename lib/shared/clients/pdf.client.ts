@@ -3,44 +3,39 @@ export interface IPdfClient {
 }
 
 /**
- * Parses PDF byte buffers into plain text using Mozilla's PDF.js (`pdfjs-dist`).
+ * Parses PDF byte buffers into plain text using `unpdf` — a Node-friendly
+ * wrapper around Mozilla's PDF.js with the browser-globals polyfills baked in
+ * (raw pdfjs-dist 5.x throws ReferenceError on `DOMMatrix` in Node).
  *
- * Note: pdfjs-dist is dual ESM/CJS but Node-friendly only via the `legacy/build`
- * entry point. We dynamic-import on first use so this module stays inert at
- * import time (next.js cold-start friendly).
+ * Dynamic-imports on first use so the (heavy) PDF runtime stays out of any
+ * cold-start path that doesn't actually parse PDFs.
  */
 export class PdfParseClient implements IPdfClient {
-	private mod: typeof import('pdfjs-dist/legacy/build/pdf.mjs') | null = null
+	private mod: typeof import('unpdf') | null = null
 
 	private async load() {
 		if (this.mod) return this.mod
-		// eslint-disable-next-line @typescript-eslint/consistent-type-imports
-		this.mod = await import('pdfjs-dist/legacy/build/pdf.mjs')
+		// Polyfill Promise.try for Node < 24. pdfjs-dist 5.x (under unpdf) uses
+		// Promise.try internally; without this, jobs fail with "Promise.try is
+		// not a function" on Node 22 (which runs in our devcontainer).
+		const P = Promise as unknown as { try?: <T>(fn: () => T | PromiseLike<T>) => Promise<T> }
+		if (typeof P.try !== 'function') {
+			P.try = <T>(fn: () => T | PromiseLike<T>) =>
+				new Promise<T>((resolve) => {
+					resolve(fn())
+				})
+		}
+		this.mod = await import('unpdf')
 		return this.mod
 	}
 
 	async extractText(buffer: Buffer): Promise<string> {
 		if (!buffer || buffer.length === 0) return ''
 		try {
-			const pdfjs = await this.load()
-			// pdfjs needs a Uint8Array (NOT a Buffer wrapper that may share memory).
+			const { extractText } = await this.load()
 			const data = new Uint8Array(buffer)
-			const loadingTask = pdfjs.getDocument({
-				data,
-				// Silence noisy console warnings for missing system fonts in Node.
-				disableFontFace: true,
-				useSystemFonts: false,
-			})
-			const doc = await loadingTask.promise
-			const parts: string[] = []
-			for (let pageNum = 1; pageNum <= doc.numPages; pageNum++) {
-				const page = await doc.getPage(pageNum)
-				const tc = await page.getTextContent()
-				// tc.items is (TextItem | TextMarkedContent)[]; only TextItem carries `.str`.
-				const pageText = tc.items.map((it) => ('str' in it ? it.str : '')).join(' ')
-				parts.push(pageText)
-			}
-			return parts.join('\n')
+			const { text } = await extractText(data, { mergePages: true })
+			return typeof text === 'string' ? text : (text as string[]).join('\n')
 		} catch {
 			return ''
 		}

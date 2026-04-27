@@ -19,8 +19,8 @@ import { S3CompatBlobClient, VercelBlobClient } from './clients/blob.client'
 import type { IBlobClient, ILLMClient, IMemoryClient } from './clients/interfaces'
 import { LiteLLMClient } from './clients/llm.client'
 import { getLiteLLMProvider } from './clients/llm-ai-sdk'
-import { PdfParseClient } from './clients/pdf.client'
 import { Mem0CloudClient, Mem0SelfhostClient } from './clients/memory.client'
+import { PdfParseClient } from './clients/pdf.client'
 import { getDrizzle } from './db/client'
 import { getEnv } from './env'
 import { InMemoryEventBus } from './event-bus/in-memory.event-bus'
@@ -114,7 +114,14 @@ export function getContainer(): Container {
 				extractorVersion: '1',
 				modelUsed: process.env.LLM_MODEL_EXTRACTOR ?? null,
 				status: result.status as 'ok' | 'partial' | 'needs_review' | 'failed',
-				rawOutputJson: 'data' in result ? result.data : null,
+				// jsonb columns can't store bigints — round-trip through a JSON string with a
+				// bigint serialiser so values land as decimal strings (still queryable as text).
+				rawOutputJson:
+					'data' in result
+						? JSON.parse(
+								JSON.stringify(result.data, (_k, v) => (typeof v === 'bigint' ? v.toString() : v)),
+							)
+						: null,
 				confidenceScore: 'confidence' in result ? result.confidence : null,
 			})
 			if (extractorKey === 'form_106' && result.status === 'ok') {
@@ -153,12 +160,32 @@ export function getContainer(): Container {
 				hint?: string
 			}) => {
 				logger.info({ kind: 'extract-document', documentId: payload.documentId }, 'job:start')
-				const result = await extractionService.processDocument(
-					payload.documentId,
-					payload.userId,
-					payload.hint,
-				)
-				logger.info({ documentId: payload.documentId, status: result.status }, 'job:complete')
+				try {
+					const result = await extractionService.processDocument(
+						payload.documentId,
+						payload.userId,
+						payload.hint,
+					)
+					logger.info(
+						{
+							documentId: payload.documentId,
+							status: result.status,
+							extractorKey: 'extractorKey' in result ? result.extractorKey : undefined,
+							reason: 'reason' in result ? result.reason : undefined,
+						},
+						'job:complete',
+					)
+				} catch (err) {
+					logger.error(
+						{
+							documentId: payload.documentId,
+							error: err instanceof Error ? err.message : String(err),
+							stack: err instanceof Error ? err.stack : undefined,
+						},
+						'job:error',
+					)
+					throw err
+				}
 			},
 		}),
 	)
