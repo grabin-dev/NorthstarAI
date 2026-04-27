@@ -28,4 +28,15 @@ export class IdentityService {
 	async getUserByClerkId(clerkUserId: string): Promise<User | null> {
 		return this.userRepo.findByClerkId(clerkUserId)
 	}
+
+	async getUserByTgUserId(tgUserId: string): Promise<User | null> {
+		return this.userRepo.findByTgUserId(tgUserId)
+	}
+
+	async linkTelegram(clerkUserId: string, tgUserId: string): Promise<User | null> {
+		const user = await this.userRepo.findByClerkId(clerkUserId)
+		if (!user) return null
+		await this.userRepo.setTgUserId(user.id, tgUserId)
+		return { ...user, tgUserId }
+	}
 }

@@ -32,6 +32,16 @@ export class DrizzleUserRepository implements IUserRepository {
 		return row ? rowToUser(row) : null
 	}
 
+	async findByTgUserId(tgUserId: string): Promise<User | null> {
+		const rows = await this.db
+			.select()
+			.from(users)
+			.where(eq(users.tgUserId, tgUserId))
+			.limit(1)
+		const row = rows[0]
+		return row ? rowToUser(row) : null
+	}
+
 	async findById(id: string): Promise<User | null> {
 		const rows = await this.db
 			.select()
@@ -53,5 +63,9 @@ export class DrizzleUserRepository implements IUserRepository {
 			})
 			.returning()
 		return rowToUser(rows[0]!)
+	}
+
+	async setTgUserId(userId: string, tgUserId: string): Promise<void> {
+		await this.db.update(users).set({ tgUserId }).where(eq(users.id, userId))
 	}
 }

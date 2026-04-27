@@ -12,6 +12,10 @@ class FakeUserRepository implements IUserRepository {
 		return this.users.find((u) => u.clerkUserId === clerkUserId) ?? null
 	}
 
+	async findByTgUserId(tgUserId: string): Promise<User | null> {
+		return this.users.find((u) => u.tgUserId === tgUserId) ?? null
+	}
+
 	async findById(id: string): Promise<User | null> {
 		return this.users.find((u) => u.id === id) ?? null
 	}
@@ -31,6 +35,11 @@ class FakeUserRepository implements IUserRepository {
 		}
 		this.users.push(user)
 		return user
+	}
+
+	async setTgUserId(userId: string, tgUserId: string): Promise<void> {
+		const user = this.users.find((u) => u.id === userId)
+		if (user) user.tgUserId = tgUserId
 	}
 }
 
