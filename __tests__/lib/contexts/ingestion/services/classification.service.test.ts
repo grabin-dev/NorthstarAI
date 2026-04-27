@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { ClassificationService } from '@/lib/contexts/ingestion/services/classification.service'
 import type { ILLMClient } from '@/lib/shared/clients/interfaces'
 
@@ -80,5 +80,27 @@ describe('ClassificationService', () => {
 		expect(result.extractorKey).toBe('unknown')
 		expect(result.confidence).toBeLessThan(0.7)
 		expect(result.reason).toBe('No match')
+	})
+
+	it('passes process.env.LLM_MODEL_FAST as the model name', async () => {
+		const original = process.env.LLM_MODEL_FAST
+		process.env.LLM_MODEL_FAST = 'nvcf/test/fast-model'
+		const chat = vi.fn().mockResolvedValue({
+			content: '{"extractor_key":"unknown","confidence":0,"reason":"x"}',
+			model: 'nvcf/test/fast-model',
+			tokensIn: 0,
+			tokensOut: 0,
+			costUsdMilli: 0,
+		})
+		const llm: ILLMClient = { chat }
+		const service = new ClassificationService(llm, sampleHints)
+		await service.classify({
+			documentId: 'd',
+			excerpt: '',
+			filename: 'f',
+			userId: 'u',
+		})
+		expect(chat).toHaveBeenCalledWith(expect.objectContaining({ model: 'nvcf/test/fast-model' }))
+		process.env.LLM_MODEL_FAST = original
 	})
 })

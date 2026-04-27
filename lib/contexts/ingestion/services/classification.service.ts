@@ -62,7 +62,7 @@ export class ClassificationService {
 			.join('\n')
 
 		const response = await this.llm.chat({
-			model: 'LLM_MODEL_FAST',
+			model: process.env.LLM_MODEL_FAST ?? 'gpt-4o-mini',
 			messages: [
 				{ role: 'system', content: systemPrompt },
 				{ role: 'user', content: userMessage },
