@@ -1,39 +1,38 @@
-export type IncomeEventKind =
-	| 'salary'
-	| 'bonus'
-	| 'rsu_vest_income'
-	| 'espp_purchase_income'
-	| 'interest'
-	| 'dividend'
-	| 'rental'
-	| 'other'
-
-export type TaxEventKind =
-	| 'payroll_withholding'
-	| 'national_insurance'
-	| 'health_tax'
-	| 'capital_gains_tax'
-	| '102_ordinary_income_tax'
-	| '102_capital_gains_tax'
-
-export type CreateIncomeEvent = {
+export type FinancialEvent = {
+	id: string
 	userId: string
+	documentId: string | null
+	extractionVersionId: string | null
+	jurisdiction: string
+	category: string
+	kind: string
 	eventDate: string
-	kind: IncomeEventKind
+	taxYear: number | null
 	amountMinor: bigint
 	currency: string
-	employer?: string | undefined
-	sourceDocId: string
-	extractionVersionId: string
-	sourceLabelHe?: string | undefined
+	counterparty: string | null
+	data: Record<string, unknown>
+	schemaKey: string
+	schemaVersion: number
+	labelKey: string | null
+	createdAt: Date
+	updatedAt: Date
 }
 
-export type CreateTaxEvent = {
+export type CreateFinancialEventInput = {
 	userId: string
+	documentId?: string | undefined
+	extractionVersionId?: string | undefined
+	jurisdiction: string
+	category: string
+	kind: string
 	eventDate: string
-	kind: TaxEventKind
+	taxYear?: number | undefined
 	amountMinor: bigint
 	currency: string
-	sourceDocId: string
-	extractionVersionId: string
+	counterparty?: string | undefined
+	data?: Record<string, unknown> | undefined
+	schemaKey: string
+	schemaVersion?: number | undefined
+	labelKey?: string | undefined
 }

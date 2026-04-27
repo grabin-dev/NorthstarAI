@@ -3,6 +3,7 @@ import {
 	bigint,
 	date,
 	index,
+	integer,
 	jsonb,
 	numeric,
 	pgTable,
@@ -12,6 +13,7 @@ import {
 	uuid,
 } from 'drizzle-orm/pg-core'
 import { users } from '@/lib/contexts/identity/db/schema'
+import { documents } from '@/lib/contexts/ingestion/db/schema'
 
 export const accounts = pgTable('accounts', {
 	id: uuid('id').primaryKey().defaultRandom(),
@@ -26,42 +28,36 @@ export const accounts = pgTable('accounts', {
 	ownershipShare: numeric('ownership_share').notNull().default('1.0'),
 })
 
-export const incomeEvents = pgTable(
-	'income_events',
+export const financialEvents = pgTable(
+	'financial_events',
 	{
 		id: uuid('id').primaryKey().defaultRandom(),
 		userId: uuid('user_id')
 			.notNull()
 			.references(() => users.id),
-		eventDate: date('event_date').notNull(),
+		documentId: uuid('document_id').references(() => documents.id),
+		extractionVersionId: uuid('extraction_version_id'),
+		jurisdiction: text('jurisdiction').notNull(),
+		category: text('category').notNull(),
 		kind: text('kind').notNull(),
+		eventDate: date('event_date').notNull(),
+		taxYear: integer('tax_year'),
 		amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
 		currency: text('currency').notNull().default('ILS'),
-		employer: text('employer'),
-		sourceDocId: uuid('source_doc_id'),
-		extractionVersionId: uuid('extraction_version_id'),
-		sourceLabelHe: text('source_label_he'),
+		counterparty: text('counterparty'),
+		data: jsonb('data').notNull().default({}),
+		schemaKey: text('schema_key').notNull(),
+		schemaVersion: integer('schema_version').notNull().default(1),
+		labelKey: text('label_key'),
 		supersededBy: uuid('superseded_by'),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+		updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 	},
-	(t) => [index('income_events_user_date_idx').on(t.userId, t.eventDate)],
-)
-
-export const taxEvents = pgTable(
-	'tax_events',
-	{
-		id: uuid('id').primaryKey().defaultRandom(),
-		userId: uuid('user_id')
-			.notNull()
-			.references(() => users.id),
-		eventDate: date('event_date').notNull(),
-		kind: text('kind').notNull(),
-		amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
-		currency: text('currency').notNull().default('ILS'),
-		refIncomeEventId: uuid('ref_income_event_id'),
-		sourceDocId: uuid('source_doc_id'),
-		extractionVersionId: uuid('extraction_version_id'),
-	},
-	(t) => [index('tax_events_user_date_idx').on(t.userId, t.eventDate)],
+	(t) => [
+		index('financial_events_user_cat_date').on(t.userId, t.category, t.eventDate),
+		index('financial_events_user_year').on(t.userId, t.taxYear, t.jurisdiction),
+		index('financial_events_doc').on(t.documentId),
+	],
 )
 
 export const cashPositions = pgTable('cash_positions', {
@@ -75,21 +71,6 @@ export const cashPositions = pgTable('cash_positions', {
 		.references(() => accounts.id),
 	balanceMinor: bigint('balance_minor', { mode: 'bigint' }).notNull(),
 	currency: text('currency').notNull(),
-	sourceDocId: uuid('source_doc_id'),
-	extractionVersionId: uuid('extraction_version_id'),
-})
-
-export const feesEvents = pgTable('fees_events', {
-	id: uuid('id').primaryKey().defaultRandom(),
-	userId: uuid('user_id')
-		.notNull()
-		.references(() => users.id),
-	eventDate: date('event_date').notNull(),
-	accountId: uuid('account_id').references(() => accounts.id),
-	amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
-	currency: text('currency').notNull().default('ILS'),
-	feeKind: text('fee_kind').notNull(),
-	rateIfPct: numeric('rate_if_pct'),
 	sourceDocId: uuid('source_doc_id'),
 	extractionVersionId: uuid('extraction_version_id'),
 })
