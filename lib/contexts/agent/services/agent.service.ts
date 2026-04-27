@@ -3,7 +3,7 @@ import { runAgentTurn } from '@/lib/contexts/agent/runtime/agent'
 import { createCiteDocumentTool } from '@/lib/contexts/agent/tools/cite-document'
 import { createGetDocumentExcerptTool } from '@/lib/contexts/agent/tools/get-document-excerpt'
 import { createQueryEventsTool } from '@/lib/contexts/agent/tools/query-events'
-import type { IIncomeRepository } from '@/lib/contexts/finance/repositories/income.repository'
+import type { IFinancialEventRepository } from '@/lib/contexts/finance/repositories/financial-event.repository'
 import type { IDocumentRepository } from '@/lib/contexts/ingestion/repositories/document.repository'
 
 type UserDoc = {
@@ -61,7 +61,7 @@ export class AgentService {
 	constructor(
 		private deps: {
 			docRepo: IDocumentRepository
-			incomeRepo: IIncomeRepository
+			financialEventRepo: IFinancialEventRepository
 			model: LanguageModel
 		},
 	) {}
@@ -98,14 +98,17 @@ export class AgentService {
 				},
 			}),
 			createQueryEventsTool({
-				queryIncomeEvents: async (userId, filter) => {
-					const events = await this.deps.incomeRepo.findByUser(userId, filter)
+				queryFinancialEvents: async (userId, filter) => {
+					const events = await this.deps.financialEventRepo.findByUser(userId, filter)
 					return events.map((e) => ({
 						id: e.id,
+						category: e.category,
 						kind: e.kind,
 						amountMinor: e.amountMinor,
 						currency: e.currency,
 						eventDate: e.eventDate,
+						counterparty: e.counterparty,
+						jurisdiction: e.jurisdiction,
 					}))
 				},
 			}),
