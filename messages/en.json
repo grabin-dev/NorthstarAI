@@ -40,6 +40,7 @@
 	"overview": {
 		"netLiquid": "Net liquid",
 		"netWorth": "Net worth",
+		"equityLiquidity": "Vested equity (potential liquidity)",
 		"docsCount": "Documents",
 		"alertsCount": "Alerts",
 		"getStartedTitle": "Let's get started",

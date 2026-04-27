@@ -40,6 +40,7 @@
 	"overview": {
 		"netLiquid": "נזילות נטו",
 		"netWorth": "שווי נקי",
+		"equityLiquidity": "מניות שהבשילו (במזומן פוטנציאלי)",
 		"docsCount": "מסמכים",
 		"alertsCount": "התראות",
 		"getStartedTitle": "בואו נתחיל",

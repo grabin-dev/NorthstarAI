@@ -6,7 +6,9 @@ import { KpiCard } from '@/components/ds/kpi-card'
 import { MoneyAmount } from '@/components/ds/money-amount'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { getClerkUserId } from '@/lib/server/auth'
+import { readFmvFromEnv, readFxFromEnv } from '@/lib/shared/clients/market-config'
 import { getContainer } from '@/lib/shared/container'
+import { localeToReportingCurrency } from '@/lib/shared/types/locale-currency'
 import { type Currency, CurrencySchema, moneyMinor } from '@/lib/shared/types/money'
 
 const SALARY_KINDS = new Set(['salary', 'bonus', 'rsu_vest_income', 'other'])
@@ -20,10 +22,27 @@ export default async function OverviewPage() {
 	const user = await container.identityService.getUserByClerkId(clerkUserId)
 	if (!user) redirect('/sign-in')
 
-	const [docs, allIncomes] = await Promise.all([
+	const reportingCurrency: Currency = localeToReportingCurrency(user.locale)
+	const [docs, allIncomes, vestedHoldings] = await Promise.all([
 		container.docRepo.findByUserId(user.id, { limit: 1000 }),
-		container.financeService.queryIncomeEvents(user.id),
+		container.financeService.getAllIncomeEvents(user.id),
+		container.equityRepo.listVestedHoldings(user.id),
 	])
+
+	const liquidity = container.liquidityCalculator.compute({
+		reportingCurrency,
+		cashPositions: [],
+		equityHoldings: vestedHoldings.map((h) => ({
+			grantId: h.grantId,
+			instrument: h.instrument,
+			// Phase 2 will track per-grant currency. For now assume the FMV map
+			// declares currency — quote.instrumentCurrency wins regardless.
+			instrumentCurrency: 'USD',
+			sharesVested: h.sharesVested,
+		})),
+		fmvByInstrument: readFmvFromEnv(),
+		fxRates: readFxFromEnv(),
+	})
 
 	// Find the most recent year that has any income event, then sum salary-like
 	// kinds for it. Honest fallback when current-year data isn't available yet.
@@ -47,7 +66,20 @@ export default async function OverviewPage() {
 			<h2 className="text-2xl font-bold">{t('docsCount')}</h2>
 
 			<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-				<KpiCard label={t('netLiquid')} value="—" icon={Wallet} confidence="missing" />
+				<KpiCard
+					label={t('equityLiquidity')}
+					value={
+						liquidity.equity.total.amountMinor > 0n ? (
+							<MoneyAmount value={liquidity.equity.total} size="lg" />
+						) : (
+							'—'
+						)
+					}
+					icon={Wallet}
+					confidence={
+						liquidity.equity.total.amountMinor > 0n ? liquidity.confidence : 'missing'
+					}
+				/>
 				<KpiCard label={t('netWorth')} value="—" icon={TrendingUp} confidence="missing" />
 				<KpiCard
 					label={salaryLabel}

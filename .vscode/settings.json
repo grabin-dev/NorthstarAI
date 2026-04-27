@@ -1,0 +1,161 @@
+{
+	// ─────────────────────────────────────────────────────────────
+	// Sidebar — hide noisy generated/cache folders & files
+	// ─────────────────────────────────────────────────────────────
+	"files.exclude": {
+		"**/.git": true,
+		"**/.DS_Store": true,
+		"**/Thumbs.db": true,
+		"**/.next": true,
+		"**/.turbo": true,
+		"**/.vercel": true,
+		"**/.pnpm-store": true,
+		"**/node_modules": true,
+		"**/coverage": true,
+		"**/dist": true,
+		"**/build": true,
+		"**/out": true,
+		"**/*.tsbuildinfo": true,
+		"**/next-env.d.ts": true,
+		"**/.clerk": true,
+		// sandbox stubs created by the Cursor agent container
+		"**/.bashrc": true,
+		"**/.bash_profile": true,
+		"**/.profile": true,
+		"**/.zshrc": true,
+		"**/.zprofile": true,
+		"**/.gitconfig": true,
+		"**/.gitmodules": true,
+		"**/.idea": true,
+		"**/.mcp.json": true,
+		"**/.ripgreprc": true
+	},
+
+	// ─────────────────────────────────────────────────────────────
+	// Search — keep Cmd/Ctrl-Shift-F fast and relevant
+	// ─────────────────────────────────────────────────────────────
+	"search.useIgnoreFiles": true,
+	"search.useGlobalIgnoreFiles": true,
+	"search.useParentIgnoreFiles": true,
+	"search.exclude": {
+		"**/.next": true,
+		"**/.turbo": true,
+		"**/.vercel": true,
+		"**/.pnpm-store": true,
+		"**/node_modules": true,
+		"**/coverage": true,
+		"**/dist": true,
+		"**/build": true,
+		"**/out": true,
+		"**/pnpm-lock.yaml": true,
+		"**/package-lock.json": true,
+		"**/yarn.lock": true,
+		"**/*.tsbuildinfo": true,
+		"**/next-env.d.ts": true,
+		"**/db/migrations/**": true,
+		"**/public/**/*.{png,jpg,jpeg,gif,webp,avif,ico,svg,woff,woff2,ttf,otf}": true
+	},
+
+	// ─────────────────────────────────────────────────────────────
+	// File watcher — biggest perf win; stops fsevents/inotify churn
+	// ─────────────────────────────────────────────────────────────
+	"files.watcherExclude": {
+		"**/.git/objects/**": true,
+		"**/.git/subtree-cache/**": true,
+		"**/.next/**": true,
+		"**/.turbo/**": true,
+		"**/.vercel/**": true,
+		"**/.pnpm-store/**": true,
+		"**/node_modules/**": true,
+		"**/coverage/**": true,
+		"**/dist/**": true,
+		"**/build/**": true,
+		"**/out/**": true,
+		"**/*.tsbuildinfo": true
+	},
+
+	// ─────────────────────────────────────────────────────────────
+	// Formatting — this project uses Biome (see biome.json)
+	// ─────────────────────────────────────────────────────────────
+	"editor.defaultFormatter": "biomejs.biome",
+	"editor.formatOnSave": true,
+	"editor.codeActionsOnSave": {
+		"quickfix.biome": "explicit",
+		"source.organizeImports.biome": "explicit"
+	},
+	"[json]": { "editor.defaultFormatter": "biomejs.biome" },
+	"[jsonc]": { "editor.defaultFormatter": "biomejs.biome" },
+	"[javascript]": { "editor.defaultFormatter": "biomejs.biome" },
+	"[javascriptreact]": { "editor.defaultFormatter": "biomejs.biome" },
+	"[typescript]": { "editor.defaultFormatter": "biomejs.biome" },
+	"[typescriptreact]": { "editor.defaultFormatter": "biomejs.biome" },
+	"[css]": { "editor.defaultFormatter": "biomejs.biome" },
+	"eslint.enable": false,
+
+	// ─────────────────────────────────────────────────────────────
+	// TypeScript — workspace SDK, less RAM pressure on big repos
+	// ─────────────────────────────────────────────────────────────
+	"typescript.tsdk": "node_modules/typescript/lib",
+	"typescript.enablePromptUseWorkspaceTsdk": true,
+	"typescript.preferences.importModuleSpecifier": "non-relative",
+	"typescript.preferences.preferTypeOnlyAutoImports": true,
+	"typescript.updateImportsOnFileMove.enabled": "always",
+	"javascript.updateImportsOnFileMove.enabled": "always",
+	"typescript.tsserver.maxTsServerMemory": 4096,
+	"typescript.tsserver.watchOptions": {
+		"watchFile": "useFsEventsOnParentDirectory",
+		"watchDirectory": "useFsEvents",
+		"fallbackPolling": "dynamicPriority"
+	},
+
+	// ─────────────────────────────────────────────────────────────
+	// Tailwind — class autocomplete inside cn() / cva() / cx()
+	// ─────────────────────────────────────────────────────────────
+	"tailwindCSS.experimental.classRegex": [
+		["cva\\(([^)]*)\\)", "[\"'`]([^\"'`]*).*?[\"'`]"],
+		["cx\\(([^)]*)\\)", "(?:'|\"|`)([^']*)(?:'|\"|`)"],
+		["cn\\(([^)]*)\\)", "[\"'`]([^\"'`]*).*?[\"'`]"]
+	],
+
+	// ─────────────────────────────────────────────────────────────
+	// Editor niceties
+	// ─────────────────────────────────────────────────────────────
+	"files.eol": "\n",
+	"files.insertFinalNewline": true,
+	"files.trimTrailingWhitespace": true,
+	"files.trimFinalNewlines": true,
+	"editor.tabSize": 2,
+	"editor.detectIndentation": true,
+	"editor.bracketPairColorization.enabled": true,
+	"editor.guides.bracketPairs": "active",
+	"editor.linkedEditing": true,
+	"editor.stickyScroll.enabled": true,
+
+	// ─────────────────────────────────────────────────────────────
+	// Explorer — file nesting groups related files together
+	// ─────────────────────────────────────────────────────────────
+	"explorer.compactFolders": false,
+	"explorer.fileNesting.enabled": true,
+	"explorer.fileNesting.expand": false,
+	"explorer.fileNesting.patterns": {
+		"*.ts": "${capture}.test.ts, ${capture}.spec.ts, ${capture}.d.ts",
+		"*.tsx": "${capture}.test.tsx, ${capture}.spec.tsx, ${capture}.module.css",
+		"package.json": "package-lock.json, yarn.lock, pnpm-lock.yaml, .npmrc, .nvmrc, pnpm-workspace.yaml, lefthook.yml",
+		"tsconfig.json": "tsconfig.*.json, tsconfig.tsbuildinfo",
+		"next.config.*": "next-env.d.ts, postcss.config.*, tailwind.config.*, vercel.json, proxy.ts",
+		"docker-compose.yml": "docker-compose.*.yml, Dockerfile*, .dockerignore",
+		"drizzle.config.ts": "drizzle.config.*",
+		"biome.json": ".editorconfig",
+		"vitest.config.ts": "vitest.*.ts",
+		".env": ".env.*",
+		".env.example": ".env, .env.*",
+		"README.md": "AGENTS.md, CLAUDE.md, CODEOWNERS, LICENSE*, CHANGELOG*, CONTRIBUTING*"
+	},
+
+	// ─────────────────────────────────────────────────────────────
+	// Git
+	// ─────────────────────────────────────────────────────────────
+	"git.autofetch": true,
+	"git.confirmSync": false,
+	"git.enableSmartCommit": true
+}

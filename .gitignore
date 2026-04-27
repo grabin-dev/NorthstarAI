@@ -43,8 +43,30 @@ next-env.d.ts
 
 # editors
 .idea/
-.vscode/
+.idea
 *.swp
+
+# .vscode: ignore everything except the shared team config
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+!.vscode/tasks.json
+!.vscode/launch.json
+
+# Cursor agent sandbox stubs — Cursor's container recreates these
+# 0-byte read-only files on every start; ignore so they never pollute
+# `git status`. Safe because none of them are real project artifacts.
+/.bashrc
+/.bash_profile
+/.profile
+/.zshrc
+/.zprofile
+/.gitconfig
+/.ripgreprc
+/.mcp.json
+/.claude/
+# NOTE: `.gitmodules` is intentionally NOT ignored — if you ever add
+# real git submodules it must be tracked. Cursor's empty stub is harmless.
 
 # personal fixtures
 fixtures/personal/

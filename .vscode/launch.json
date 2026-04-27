@@ -1,0 +1,144 @@
+{
+	// VSCode/Cursor debug configurations for Next.js 16 + Vitest 4 + pnpm
+	// Docs: https://code.visualstudio.com/docs/editor/debugging
+	"version": "0.2.0",
+	"configurations": [
+		// ──────────────────────────────────────────────────────────
+		// Next.js — server-side (API routes, Server Components, RSC)
+		// Runs `pnpm dev` with --inspect; breakpoints in app/, lib/,
+		// proxy.ts, route handlers, server actions all hit.
+		// ──────────────────────────────────────────────────────────
+		{
+			"name": "Next.js: debug server-side",
+			"type": "node-terminal",
+			"request": "launch",
+			"command": "pnpm dev",
+			"env": {
+				"NODE_OPTIONS": "--inspect"
+			}
+		},
+
+		// ──────────────────────────────────────────────────────────
+		// Next.js — client-side (browser). Launches Chrome attached
+		// to the dev server. Run `pnpm dev` separately first, OR
+		// use the "Next.js: full stack" compound below.
+		// ──────────────────────────────────────────────────────────
+		{
+			"name": "Next.js: debug client-side (Chrome)",
+			"type": "chrome",
+			"request": "launch",
+			"url": "http://localhost:3000",
+			"webRoot": "${workspaceFolder}",
+			"sourceMaps": true,
+			"sourceMapPathOverrides": {
+				"webpack://_N_E/*": "${webRoot}/*"
+			}
+		},
+
+		// ──────────────────────────────────────────────────────────
+		// Vitest — debug the test file currently open in the editor
+		// ──────────────────────────────────────────────────────────
+		{
+			"name": "Vitest: debug current test file",
+			"type": "node",
+			"request": "launch",
+			"autoAttachChildProcesses": true,
+			"skipFiles": ["<node_internals>/**", "**/node_modules/**"],
+			"smartStep": true,
+			"console": "integratedTerminal",
+			"runtimeExecutable": "pnpm",
+			"runtimeArgs": [
+				"exec",
+				"vitest",
+				"run",
+				"--no-file-parallelism",
+				"${relativeFile}"
+			]
+		},
+
+		// ──────────────────────────────────────────────────────────
+		// Vitest — debug a single test by name (prompts for pattern)
+		// Usage: select test name or describe block, F5
+		// ──────────────────────────────────────────────────────────
+		{
+			"name": "Vitest: debug test by name",
+			"type": "node",
+			"request": "launch",
+			"autoAttachChildProcesses": true,
+			"skipFiles": ["<node_internals>/**", "**/node_modules/**"],
+			"smartStep": true,
+			"console": "integratedTerminal",
+			"runtimeExecutable": "pnpm",
+			"runtimeArgs": [
+				"exec",
+				"vitest",
+				"run",
+				"--no-file-parallelism",
+				"-t",
+				"${input:testNamePattern}"
+			]
+		},
+
+		// ──────────────────────────────────────────────────────────
+		// Vitest — debug the entire suite
+		// ──────────────────────────────────────────────────────────
+		{
+			"name": "Vitest: debug all tests",
+			"type": "node",
+			"request": "launch",
+			"autoAttachChildProcesses": true,
+			"skipFiles": ["<node_internals>/**", "**/node_modules/**"],
+			"smartStep": true,
+			"console": "integratedTerminal",
+			"runtimeExecutable": "pnpm",
+			"runtimeArgs": ["exec", "vitest", "run", "--no-file-parallelism"]
+		},
+
+		// ──────────────────────────────────────────────────────────
+		// Drizzle — debug a migration script (drizzle-kit migrate)
+		// ──────────────────────────────────────────────────────────
+		{
+			"name": "Drizzle: debug migrate",
+			"type": "node",
+			"request": "launch",
+			"skipFiles": ["<node_internals>/**", "**/node_modules/**"],
+			"console": "integratedTerminal",
+			"runtimeExecutable": "pnpm",
+			"runtimeArgs": ["exec", "drizzle-kit", "migrate"],
+			"envFile": "${workspaceFolder}/.env.local"
+		},
+
+		// ──────────────────────────────────────────────────────────
+		// Generic — attach to any running Node process (e.g. you
+		// already started `NODE_OPTIONS=--inspect pnpm dev` in a
+		// terminal and want to attach without restarting it).
+		// ──────────────────────────────────────────────────────────
+		{
+			"name": "Attach to Node process",
+			"type": "node",
+			"request": "attach",
+			"port": 9229,
+			"skipFiles": ["<node_internals>/**", "**/node_modules/**"],
+			"smartStep": true
+		}
+	],
+	"compounds": [
+		// One-click full-stack debug: server + browser side-by-side
+		{
+			"name": "Next.js: full stack",
+			"configurations": [
+				"Next.js: debug server-side",
+				"Next.js: debug client-side (Chrome)"
+			],
+			"stopAll": true
+		}
+	],
+	"inputs": [
+		{
+			"id": "testNamePattern",
+			"type": "promptString",
+			"description": "Test name pattern (substring or regex, passed to vitest -t)",
+			"default": ""
+		}
+	]
+}
