@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 
 import { getClerkUserId } from '@/lib/server/auth'
 import { getContainer } from '@/lib/shared/container'
+import { rateLimit } from '@/lib/shared/middleware/rate-limit'
 import { logger } from '@/lib/shared/telemetry/logger'
 import { generateTraceId } from '@/lib/shared/telemetry/trace'
 import { errorResponse, okResponse } from '@/lib/shared/types/result'
@@ -17,6 +18,30 @@ export async function POST(req: Request) {
 		return NextResponse.json(
 			errorResponse({ code: 'UNAUTHORIZED', message: 'Authentication required' }, requestId),
 			{ status: 401 },
+		)
+	}
+
+	const rl = await rateLimit(clerkUserId, 30, '1 m')
+	if (!rl.success) {
+		const retryAfterMs = Math.max(0, rl.reset - Date.now())
+		return NextResponse.json(
+			errorResponse(
+				{
+					code: 'RATE_LIMITED',
+					message: 'Too many requests. Please try again later.',
+					retry_after_ms: retryAfterMs,
+				},
+				requestId,
+			),
+			{
+				status: 429,
+				headers: {
+					'Retry-After': String(Math.ceil(retryAfterMs / 1000)),
+					'X-RateLimit-Limit': String(rl.limit),
+					'X-RateLimit-Remaining': String(rl.remaining),
+					'X-RateLimit-Reset': String(rl.reset),
+				},
+			},
 		)
 	}
 
