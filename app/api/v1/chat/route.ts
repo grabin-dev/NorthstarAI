@@ -18,9 +18,7 @@ export async function POST(req: Request) {
 	const message =
 		typeof last?.content === 'string'
 			? last.content
-			: (last?.parts
-					?.map((p: any) => (p.type === 'text' ? p.text : ''))
-					.join('') ?? '')
+			: (last?.parts?.map((p: any) => (p.type === 'text' ? p.text : '')).join('') ?? '')
 
 	const container = getContainer()
 	const internal = await container.identityService.getUserByClerkId(userId)

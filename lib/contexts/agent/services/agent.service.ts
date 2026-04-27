@@ -1,10 +1,10 @@
 import type { LanguageModel } from 'ai'
-import type { IDocumentRepository } from '@/lib/contexts/ingestion/repositories/document.repository'
-import type { IIncomeRepository } from '@/lib/contexts/finance/repositories/income.repository'
+import { runAgentTurn } from '@/lib/contexts/agent/runtime/agent'
 import { createCiteDocumentTool } from '@/lib/contexts/agent/tools/cite-document'
 import { createGetDocumentExcerptTool } from '@/lib/contexts/agent/tools/get-document-excerpt'
 import { createQueryEventsTool } from '@/lib/contexts/agent/tools/query-events'
-import { runAgentTurn } from '@/lib/contexts/agent/runtime/agent'
+import type { IIncomeRepository } from '@/lib/contexts/finance/repositories/income.repository'
+import type { IDocumentRepository } from '@/lib/contexts/ingestion/repositories/document.repository'
 
 type UserDoc = {
 	id: string

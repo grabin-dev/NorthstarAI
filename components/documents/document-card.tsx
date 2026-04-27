@@ -1,6 +1,6 @@
 import { FileText } from 'lucide-react'
-import { useFormatter, useLocale } from 'next-intl'
 import Link from 'next/link'
+import { useFormatter, useLocale } from 'next-intl'
 
 import { Badge } from '@/components/ui/badge'
 

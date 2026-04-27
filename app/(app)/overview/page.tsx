@@ -1,6 +1,6 @@
 import { AlertTriangle, FileText, TrendingUp, Wallet } from 'lucide-react'
-import { getTranslations } from 'next-intl/server'
 import { redirect } from 'next/navigation'
+import { getTranslations } from 'next-intl/server'
 
 import { KpiCard } from '@/components/ds/kpi-card'
 import { MoneyAmount } from '@/components/ds/money-amount'
@@ -31,7 +31,9 @@ export default async function OverviewPage() {
 		.filter((y) => Number.isFinite(y))
 		.sort((a, b) => b - a)
 	const latestYear = yearsWithData[0]
-	const incomes = latestYear ? allIncomes.filter((e) => e.eventDate.startsWith(String(latestYear))) : []
+	const incomes = latestYear
+		? allIncomes.filter((e) => e.eventDate.startsWith(String(latestYear)))
+		: []
 
 	const salaryTotal = incomes
 		.filter((e) => SALARY_KINDS.has(e.kind))

@@ -1,7 +1,7 @@
 import { Upload } from 'lucide-react'
-import { getTranslations } from 'next-intl/server'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
+import { getTranslations } from 'next-intl/server'
 
 import { DocumentList } from '@/components/documents/document-list'
 import { Button } from '@/components/ui/button'
