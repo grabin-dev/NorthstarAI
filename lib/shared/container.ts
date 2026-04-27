@@ -21,6 +21,7 @@ import {
 } from '../contexts/ingestion/form-types/registry'
 import type { IDocumentRepository } from '../contexts/ingestion/repositories/document.repository'
 import { DrizzleDocumentRepository } from '../contexts/ingestion/repositories/document.repository.drizzle'
+import type { IExtractionBacklogRepository } from '../contexts/ingestion/repositories/extraction-backlog.repository'
 import { DrizzleExtractionBacklogRepository } from '../contexts/ingestion/repositories/extraction-backlog.repository.drizzle'
 import { DrizzleExtractionVersionRepository } from '../contexts/ingestion/repositories/extraction-version.repository.drizzle'
 import { ClassificationService } from '../contexts/ingestion/services/classification.service'
@@ -51,6 +52,7 @@ export type Container = {
 	memory: IMemoryClient
 	docRepo: IDocumentRepository
 	equityRepo: IEquityRepository
+	extractionBacklogRepo: IExtractionBacklogRepository
 	identityService: IdentityService
 	classificationService: ClassificationService
 	extractionService: ExtractionService
@@ -253,7 +255,7 @@ export function getContainer(): Container {
 	// Agent context
 	const conversationRepo = new DrizzleConversationRepository(db)
 	const llmModel = getLiteLLMProvider().chat(env.LLM_MODEL_PLANNER)
-	const agentService = new AgentService({ conversationRepo, docRepo, financialEventRepo, model: llmModel })
+	const agentService = new AgentService({ conversationRepo, docRepo, financialEventRepo, memoryClient: memory, model: llmModel })
 
 	_container = {
 		env,
@@ -264,6 +266,7 @@ export function getContainer(): Container {
 		memory,
 		docRepo,
 		equityRepo,
+		extractionBacklogRepo,
 		identityService,
 		classificationService,
 		extractionService,
