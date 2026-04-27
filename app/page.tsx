@@ -1,8 +1,9 @@
-import { auth } from '@clerk/nextjs/server'
 import { redirect } from 'next/navigation'
 
+import { getClerkUserId } from '@/lib/server/auth'
+
 export default async function Home() {
-	const { userId } = await auth()
+	const userId = await getClerkUserId()
 
 	if (userId) {
 		redirect('/overview')

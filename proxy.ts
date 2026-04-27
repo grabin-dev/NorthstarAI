@@ -10,8 +10,11 @@ const isPublicRoute = createRouteMatcher([
 	'/api/v1/health',
 ])
 
+const authBypassActive =
+	!!process.env.AUTH_BYPASS_CLERK_USER_ID && process.env.NODE_ENV !== 'production'
+
 export default clerkMiddleware(async (auth, request) => {
-	if (!isPublicRoute(request)) {
+	if (!isPublicRoute(request) && !authBypassActive) {
 		await auth.protect()
 	}
 

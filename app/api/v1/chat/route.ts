@@ -1,7 +1,7 @@
-import { auth } from '@clerk/nextjs/server'
 import { streamText } from 'ai'
 import { NextResponse } from 'next/server'
 
+import { getClerkUserId } from '@/lib/server/auth'
 import { getLiteLLMProvider } from '@/lib/shared/clients/llm-ai-sdk'
 import { logger } from '@/lib/shared/telemetry/logger'
 import { generateTraceId } from '@/lib/shared/telemetry/trace'
@@ -19,7 +19,7 @@ const SYSTEM_PROMPT = `אתה יועץ פיננסי מקצועי שעוזר למ
 
 export async function POST(req: Request) {
 	const requestId = generateTraceId()
-	const { userId } = await auth()
+	const userId = await getClerkUserId()
 
 	if (!userId) {
 		return NextResponse.json(

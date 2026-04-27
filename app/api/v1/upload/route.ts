@@ -1,6 +1,6 @@
-import { auth } from '@clerk/nextjs/server'
 import { NextResponse } from 'next/server'
 
+import { getClerkUserId } from '@/lib/server/auth'
 import { getContainer } from '@/lib/shared/container'
 import { logger } from '@/lib/shared/telemetry/logger'
 import { generateTraceId } from '@/lib/shared/telemetry/trace'
@@ -11,7 +11,7 @@ const ALLOWED_MIMES = new Set(['application/pdf', 'image/jpeg', 'image/png', 'im
 
 export async function POST(req: Request) {
 	const requestId = generateTraceId()
-	const { userId: clerkUserId } = await auth()
+	const clerkUserId = await getClerkUserId()
 
 	if (!clerkUserId) {
 		return NextResponse.json(

@@ -1,12 +1,15 @@
 import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { join } from 'node:path'
 import type { ILLMClient } from '@/lib/shared/clients/interfaces'
 import { registerExtractor } from '../registry'
 import type { ClassifierHint, ExtractorInput, ExtractorResult, IExtractor } from '../types'
 import type { Form106 } from './schema'
 import { Form106Schema } from './schema'
 
-const instructions = readFileSync(resolve(__dirname, 'instructions.md'), 'utf-8')
+const instructions = readFileSync(
+	join(process.cwd(), 'lib/contexts/ingestion/extractors/form-106/instructions.md'),
+	'utf-8',
+)
 
 export class Form106Extractor implements IExtractor<Form106> {
 	readonly key = 'form_106'
