@@ -92,6 +92,7 @@
 		"resultsCount": "{count} מסמכים"
 	},
 	"overview": {
+		"title": "סקירה כללית",
 		"netLiquid": "נזילות נטו",
 		"netWorth": "שווי נקי",
 		"equityLiquidity": "מניות שהבשילו (במזומן פוטנציאלי)",
@@ -100,7 +101,20 @@
 		"getStartedTitle": "בואו נתחיל",
 		"getStartedSubtitle": "העלו טופס 106 מהמעסיק כדי שנוכל לחשב את תמונת המס שלכם",
 		"getStartedBody": "לאחר העלאת המסמך, המערכת תחלץ את הנתונים באופן אוטומטי ותציג את סקירת המצב הפיננסי שלכם.",
-		"thisYearSalary": "שכר השנה"
+		"thisYearSalary": "שכר השנה",
+		"grossIncome": "הכנסה ברוטו",
+		"totalTaxWithheld": "סה\"כ מס שנוכה",
+		"netIncome": "הכנסה נטו",
+		"effectiveTaxRate": "שיעור מס אפקטיבי",
+		"incomeTax": "מס הכנסה",
+		"bituachLeumi": "ביטוח לאומי",
+		"healthTax": "מס בריאות",
+		"incomeCompositionTitle": "הרכב הכנסות",
+		"incomeCompositionDesc": "שכר, בונוס, מניות והכנסות אחרות לפי שנה",
+		"taxBreakdownTitle": "פירוט מס",
+		"taxBreakdownDesc": "חלוקת סוגי המס לשנה האחרונה",
+		"missingFormsTitle": "טפסים חסרים לשנת {year}",
+		"missingFormsBody": "הטפסים הבאים טרם הועלו: {forms}"
 	},
 	"equity": {
 		"title": "מניות",
@@ -112,17 +126,45 @@
 		"colSharesTotal": "סה\"כ מניות",
 		"colTaxTrack": "מסלול מס",
 		"colVested": "הבשילו",
-		"colUnvested": "לא הבשילו"
+		"colUnvested": "לא הבשילו",
+		"concentrationTitle": "ריכוז אחזקות",
+		"concentrationDesc": "אחוז משווי תיק ההשקעות לפי סימול"
+	},
+	"equityDetail": {
+		"title": "הקצאה {grantId}",
+		"backToEquity": "חזרה למניות",
+		"instrument": "מכשיר",
+		"taxTrack": "מסלול מס",
+		"totalShares": "סה\"כ מניות",
+		"grantDate": "תאריך הקצאה",
+		"vestedShares": "מניות שהבשילו",
+		"unvestedShares": "מניות שלא הבשילו",
+		"marketValue": "שווי שוק (הבשילו)",
+		"lockupTitle": "תקופת נאמנות סעיף 102",
+		"lockup102CG": "מסלול רווח הון - תקופת נאמנות של 24 חודשים מתאריך ההקצאה",
+		"lockup102Ordinary": "מסלול הכנסה רגילה - תקופת נאמנות של 24 חודשים מתאריך ההקצאה",
+		"lockupEndDate": "תאריך סיום נאמנות",
+		"lockupDaysRemaining": "ימים שנותרו",
+		"lockupComplete": "תקופת הנאמנות הסתיימה",
+		"vestTimelineTitle": "ציר זמן הבשלה",
+		"vestTimelineDesc": "מניות שהבשילו מול מניות שלא הבשילו לאורך זמן"
 	},
 	"taxes": {
 		"title": "סיכום מס",
 		"empty": "אין נתוני מס עדיין",
 		"emptyDescription": "העלו טופס 106 כדי לראות את סיכום המס שלכם.",
 		"yearLabel": "שנה:",
+		"grossIncome": "הכנסה ברוטו",
 		"totalTaxWithheld": "סה\"כ מס שנוכה",
 		"incomeTax": "מס הכנסה",
 		"bituachLeumi": "ביטוח לאומי",
-		"healthTax": "מס בריאות"
+		"healthTax": "מס בריאות",
+		"netIncome": "הכנסה נטו",
+		"effectiveTaxRate": "שיעור מס אפקטיבי",
+		"waterfallTitle": "גרף מפל מס",
+		"waterfallDesc": "מהכנסה ברוטו להכנסה נטו לאחר ניכויים",
+		"bracketTitle": "מיקום במדרגות מס",
+		"bracketDesc": "מדרגות מס הכנסה ישראל 2025 עם רמת ההכנסה שלכם"
 	},
 	"settings": {
 		"title": "הגדרות",
@@ -140,5 +182,23 @@
 		"emptyDescription": "כשיהיו פריטים הדורשים את תשומת לבכם, הם יופיעו כאן.",
 		"backlogTitle": "פריטים ממתינים לעיבוד",
 		"backlogItem": "מסמך {docId}... ממתין לעיבוד"
+	},
+	"charts": {
+		"noData": "אין נתונים להצגה",
+		"incomeKind_salary": "שכר",
+		"incomeKind_bonus": "בונוס",
+		"incomeKind_equity": "מניות",
+		"incomeKind_other": "אחר",
+		"waterfallGross": "ברוטו",
+		"waterfallIncomeTax": "מס הכנסה",
+		"waterfallBituachLeumi": "ביטוח לאומי",
+		"waterfallHealthTax": "מס בריאות",
+		"waterfallNet": "נטו",
+		"bracketRange": "טווח מדרגה",
+		"bracketUnlimited": "ללא הגבלה",
+		"bracketYourIncome": "ההכנסה שלך",
+		"vestShares": "הבשילו",
+		"unvestedShares": "לא הבשילו",
+		"holdingsConcentration": "חלק מהתיק"
 	}
 }

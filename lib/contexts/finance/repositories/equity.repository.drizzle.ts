@@ -8,6 +8,7 @@ import type {
 	EquityGrantWithVested,
 	EquityHoldingRow,
 	IEquityRepository,
+	VestingEventRow,
 } from './equity.repository'
 
 export class DrizzleEquityRepository implements IEquityRepository {
@@ -152,5 +153,68 @@ export class DrizzleEquityRepository implements IEquityRepository {
 			sourceDocId: row.sourceDocId,
 			extractionVersionId: row.extractionVersionId,
 		}
+	}
+
+	async findGrantById(userId: string, grantId: string): Promise<EquityGrantWithVested | null> {
+		const rows = await this.db
+			.select({
+				id: equityGrants.id,
+				userId: equityGrants.userId,
+				grantIdExternal: equityGrants.grantIdExternal,
+				instrument: equityGrants.instrument,
+				grantedAt: equityGrants.grantedAt,
+				sharesTotal: equityGrants.sharesTotal,
+				taxTrack: equityGrants.taxTrack,
+				grantPriceUsdMinor: equityGrants.grantPriceUsdMinor,
+				sourceDocId: equityGrants.sourceDocId,
+				extractionVersionId: equityGrants.extractionVersionId,
+				sharesVested: sql<string>`coalesce(sum(${vestingEvents.sharesVested}), 0)`,
+			})
+			.from(equityGrants)
+			.leftJoin(vestingEvents, eq(vestingEvents.grantId, equityGrants.id))
+			.where(and(eq(equityGrants.userId, userId), eq(equityGrants.id, grantId)))
+			.groupBy(
+				equityGrants.id,
+				equityGrants.userId,
+				equityGrants.grantIdExternal,
+				equityGrants.instrument,
+				equityGrants.grantedAt,
+				equityGrants.sharesTotal,
+				equityGrants.taxTrack,
+				equityGrants.grantPriceUsdMinor,
+				equityGrants.sourceDocId,
+				equityGrants.extractionVersionId,
+			)
+			.limit(1)
+		const r = rows[0]
+		if (!r) return null
+		return {
+			id: r.id,
+			userId: r.userId,
+			grantIdExternal: r.grantIdExternal,
+			instrument: r.instrument,
+			grantedAt: r.grantedAt,
+			sharesTotal: r.sharesTotal,
+			taxTrack: r.taxTrack,
+			grantPriceUsdMinor: r.grantPriceUsdMinor,
+			sourceDocId: r.sourceDocId,
+			extractionVersionId: r.extractionVersionId,
+			sharesVested: BigInt(r.sharesVested),
+		}
+	}
+
+	async listVestingEvents(grantId: string): Promise<VestingEventRow[]> {
+		const rows = await this.db
+			.select({
+				id: vestingEvents.id,
+				grantId: vestingEvents.grantId,
+				eventDate: vestingEvents.eventDate,
+				sharesVested: vestingEvents.sharesVested,
+				fmvUsdMinorAtVest: vestingEvents.fmvUsdMinorAtVest,
+			})
+			.from(vestingEvents)
+			.where(eq(vestingEvents.grantId, grantId))
+			.orderBy(vestingEvents.eventDate)
+		return rows
 	}
 }

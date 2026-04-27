@@ -92,6 +92,7 @@
 		"resultsCount": "{count} documents"
 	},
 	"overview": {
+		"title": "Overview",
 		"netLiquid": "Net liquid",
 		"netWorth": "Net worth",
 		"equityLiquidity": "Vested equity (potential liquidity)",
@@ -100,7 +101,20 @@
 		"getStartedTitle": "Let's get started",
 		"getStartedSubtitle": "Upload a Form 106 from your employer so we can compute your tax picture",
 		"getStartedBody": "Once uploaded, the system extracts the data automatically and shows your financial overview.",
-		"thisYearSalary": "This year's salary"
+		"thisYearSalary": "This year's salary",
+		"grossIncome": "Gross income",
+		"totalTaxWithheld": "Total tax withheld",
+		"netIncome": "Net income",
+		"effectiveTaxRate": "Effective tax rate",
+		"incomeTax": "Income tax",
+		"bituachLeumi": "Bituach Leumi",
+		"healthTax": "Health tax",
+		"incomeCompositionTitle": "Income composition",
+		"incomeCompositionDesc": "Salary, bonus, equity and other income by year",
+		"taxBreakdownTitle": "Tax breakdown",
+		"taxBreakdownDesc": "Distribution of tax types for the latest year",
+		"missingFormsTitle": "Missing forms for {year}",
+		"missingFormsBody": "The following expected forms are not yet uploaded: {forms}"
 	},
 	"equity": {
 		"title": "Equity",
@@ -112,17 +126,45 @@
 		"colSharesTotal": "Shares total",
 		"colTaxTrack": "Tax track",
 		"colVested": "Vested",
-		"colUnvested": "Unvested"
+		"colUnvested": "Unvested",
+		"concentrationTitle": "Holdings concentration",
+		"concentrationDesc": "Percentage of total portfolio value by symbol"
+	},
+	"equityDetail": {
+		"title": "Grant {grantId}",
+		"backToEquity": "Back to equity",
+		"instrument": "Instrument",
+		"taxTrack": "Tax track",
+		"totalShares": "Total shares",
+		"grantDate": "Grant date",
+		"vestedShares": "Vested shares",
+		"unvestedShares": "Unvested shares",
+		"marketValue": "Market value (vested)",
+		"lockupTitle": "Section 102 lockup",
+		"lockup102CG": "Capital gains track -- 24-month trustee lockup period from grant date",
+		"lockup102Ordinary": "Ordinary income track -- 24-month trustee lockup period from grant date",
+		"lockupEndDate": "Lockup end date",
+		"lockupDaysRemaining": "Days remaining",
+		"lockupComplete": "Lockup period complete",
+		"vestTimelineTitle": "Vesting timeline",
+		"vestTimelineDesc": "Cumulative vested vs unvested shares over time"
 	},
 	"taxes": {
 		"title": "Tax summary",
 		"empty": "No tax data yet",
 		"emptyDescription": "Upload a Form 106 to see your tax summary.",
 		"yearLabel": "Year:",
+		"grossIncome": "Gross income",
 		"totalTaxWithheld": "Total tax withheld",
 		"incomeTax": "Income tax",
 		"bituachLeumi": "Bituach Leumi",
-		"healthTax": "Health tax"
+		"healthTax": "Health tax",
+		"netIncome": "Net income",
+		"effectiveTaxRate": "Effective tax rate",
+		"waterfallTitle": "Tax waterfall",
+		"waterfallDesc": "From gross income to net income after deductions",
+		"bracketTitle": "Tax bracket position",
+		"bracketDesc": "Israel 2025 income tax brackets with your income level"
 	},
 	"settings": {
 		"title": "Settings",
@@ -140,5 +182,23 @@
 		"emptyDescription": "When items need your attention, they will appear here.",
 		"backlogTitle": "Items awaiting processing",
 		"backlogItem": "Document {docId}... pending processing"
+	},
+	"charts": {
+		"noData": "No data available",
+		"incomeKind_salary": "Salary",
+		"incomeKind_bonus": "Bonus",
+		"incomeKind_equity": "Equity",
+		"incomeKind_other": "Other",
+		"waterfallGross": "Gross",
+		"waterfallIncomeTax": "Income Tax",
+		"waterfallBituachLeumi": "Bituach Leumi",
+		"waterfallHealthTax": "Health Tax",
+		"waterfallNet": "Net",
+		"bracketRange": "Bracket range",
+		"bracketUnlimited": "unlimited",
+		"bracketYourIncome": "Your income",
+		"vestShares": "Vested",
+		"unvestedShares": "Unvested",
+		"holdingsConcentration": "Portfolio share"
 	}
 }

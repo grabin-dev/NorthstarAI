@@ -35,6 +35,14 @@ export type EquityHoldingRow = {
 	sharesVested: bigint // × 10000 — sum of vesting_events.shares_vested for the grant
 }
 
+export type VestingEventRow = {
+	id: string
+	grantId: string
+	eventDate: string
+	sharesVested: bigint // x 10000
+	fmvUsdMinorAtVest: bigint
+}
+
 export interface IEquityRepository {
 	createGrant(input: CreateEquityGrantInput): Promise<EquityGrant>
 	createVestingEvent(input: CreateVestingEventInput): Promise<{ id: string }>
@@ -50,4 +58,8 @@ export interface IEquityRepository {
 		userId: string,
 		grantIdExternal: string,
 	): Promise<EquityGrant | null>
+	/** Find a single grant by its internal UUID (for drill-down pages). */
+	findGrantById(userId: string, grantId: string): Promise<EquityGrantWithVested | null>
+	/** List vesting events for a specific grant. */
+	listVestingEvents(grantId: string): Promise<VestingEventRow[]>
 }
