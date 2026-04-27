@@ -3,10 +3,16 @@ import type { IConversationRepository } from '@/lib/contexts/agent/repositories/
 import { runAgentTurn } from '@/lib/contexts/agent/runtime/agent'
 import { createCiteDocumentTool } from '@/lib/contexts/agent/tools/cite-document'
 import { createGetDocumentExcerptTool } from '@/lib/contexts/agent/tools/get-document-excerpt'
+import { createGetIncomeSummaryTool } from '@/lib/contexts/agent/tools/get-income-summary'
+import { createListDocumentsTool } from '@/lib/contexts/agent/tools/list-documents'
+import { createListMissingFormsTool } from '@/lib/contexts/agent/tools/list-missing-forms'
 import { createQueryEventsTool } from '@/lib/contexts/agent/tools/query-events'
+import { createRememberTool, createForgetTool } from '@/lib/contexts/agent/tools/remember'
 import { createSearchKnowledgeTool } from '@/lib/contexts/agent/tools/search-knowledge'
 import type { IFinancialEventRepository } from '@/lib/contexts/finance/repositories/financial-event.repository'
+import type { IMemoryClient } from '@/lib/shared/clients/interfaces'
 import type { IDocumentRepository } from '@/lib/contexts/ingestion/repositories/document.repository'
+import { logger } from '@/lib/shared/telemetry/logger'
 
 type UserDoc = {
 	id: string
@@ -24,7 +30,11 @@ type UserDoc = {
  * Includes a compact list of the user's known documents so cite_document calls
  * reference real IDs (the model used to invent IDs when the list was missing).
  */
-function buildSystemPrompt(locale: string, docs: UserDoc[]): string {
+function buildSystemPrompt(
+	locale: string,
+	docs: UserDoc[],
+	memories: Array<{ id: string; content: string }> = [],
+): string {
 	const docList =
 		docs.length > 0
 			? docs
@@ -36,6 +46,11 @@ function buildSystemPrompt(locale: string, docs: UserDoc[]): string {
 					.join('\n')
 			: '(none — the user has not uploaded any documents yet)'
 
+	const memorySection =
+		memories.length > 0
+			? `\nThings you remember about this user:\n${memories.map((m) => `- [${m.id}] ${m.content}`).join('\n')}\n`
+			: ''
+
 	return `You are a professional personal-finance planner.
 
 Locale rule (highest priority):
@@ -45,7 +60,7 @@ Locale rule (highest priority):
 
 User's documents (use these exact IDs when calling cite_document):
 ${docList}
-
+${memorySection}
 Behaviour:
 - If the question needs financial data, call \`query_events\` to fetch income
   events. Don't guess numbers.
@@ -59,9 +74,17 @@ Behaviour:
   labor law, pensions, or government regulations, call \`search_knowledge\`
   to look up authoritative information from Kol Zchut. Include the source URL
   in your answer.
+- If the user asks about their uploaded documents, call \`list_documents\`.
+- If the user asks which tax forms are missing, call \`list_missing_forms\`
+  with the appropriate jurisdiction and tax year.
+- If the user asks for an income summary or annual breakdown, call
+  \`get_income_summary\` with the relevant year.
 - If a tool returns no results, say so explicitly. Don't invent data.
 - Be concise: 1–3 sentences by default; expand only if the user asks.`
 }
+
+/** Timeout (ms) for the pre-turn memory search — keeps the chat responsive. */
+const MEMORY_SEARCH_TIMEOUT_MS = 3_000
 
 export class AgentService {
 	constructor(
@@ -69,6 +92,7 @@ export class AgentService {
 			conversationRepo: IConversationRepository
 			docRepo: IDocumentRepository
 			financialEventRepo: IFinancialEventRepository
+			memoryClient: IMemoryClient
 			model: LanguageModel
 		},
 	) {}
@@ -106,6 +130,22 @@ export class AgentService {
 			uploadedAt: d.uploadedAt.toISOString(),
 		}))
 
+		// Search for relevant memories — timeout so a slow/unreachable Mem0 doesn't block chat.
+		let memories: Array<{ id: string; content: string }> = []
+		try {
+			const searchPromise = this.deps.memoryClient.search(input.userId, input.message, 5)
+			const timeoutPromise = new Promise<never>((_, reject) =>
+				setTimeout(() => reject(new Error('memory search timeout')), MEMORY_SEARCH_TIMEOUT_MS),
+			)
+			const results = await Promise.race([searchPromise, timeoutPromise])
+			memories = results.map((r) => ({ id: r.id, content: r.content }))
+		} catch (err) {
+			logger.warn(
+				{ error: err instanceof Error ? err.message : String(err) },
+				'memory:search failed — continuing without memory context',
+			)
+		}
+
 		const tools = [
 			createCiteDocumentTool(),
 			createGetDocumentExcerptTool({
@@ -118,6 +158,28 @@ export class AgentService {
 						docType: d.detectedDocType ?? null,
 						uploadedAt: d.uploadedAt.toISOString(),
 					}
+				},
+			}),
+			createListDocumentsTool({
+				listDocuments: async (userId, opts) => {
+					return this.deps.docRepo.findByUserId(userId, { limit: opts.limit })
+				},
+			}),
+			createListMissingFormsTool({
+				findByUser: async (userId, filters) => {
+					const events = await this.deps.financialEventRepo.findByUser(userId, filters)
+					return events.map((e) => ({ schemaKey: e.schemaKey }))
+				},
+			}),
+			createGetIncomeSummaryTool({
+				findByUser: async (userId, filters) => {
+					const events = await this.deps.financialEventRepo.findByUser(userId, filters)
+					return events.map((e) => ({
+						category: e.category,
+						kind: e.kind,
+						amountMinor: e.amountMinor,
+						currency: e.currency,
+					}))
 				},
 			}),
 			createQueryEventsTool({
@@ -136,6 +198,8 @@ export class AgentService {
 				},
 			}),
 			createSearchKnowledgeTool(),
+			createRememberTool({ memoryClient: this.deps.memoryClient }),
+			createForgetTool({ memoryClient: this.deps.memoryClient }),
 		]
 
 		return runAgentTurn({
@@ -146,7 +210,7 @@ export class AgentService {
 			history: history as Array<{ role: 'user' | 'assistant'; content: string }>,
 			tools,
 			model: this.deps.model,
-			systemPrompt: buildSystemPrompt(input.locale, userDocs),
+			systemPrompt: buildSystemPrompt(input.locale, userDocs, memories),
 		})
 	}
 }
