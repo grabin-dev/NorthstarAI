@@ -15,7 +15,7 @@ type RunInput = {
 
 /** Convert internal ToolDefinition[] to AI SDK tool record */
 function toAITools(defs: ToolDefinition[], context: { userId: string }) {
-	const out: Record<string, ReturnType<typeof aiTool>> = {}
+	const out: Record<string, any> = {}
 	for (const d of defs) {
 		out[d.name] = aiTool({
 			description: d.description,
@@ -32,7 +32,8 @@ export async function runAgentTurn(input: RunInput): Promise<Response> {
 		{ role: 'user' as const, content: input.message },
 	]
 	const result = streamText({
-		model: input.model,
+		// Cast bridges @ai-sdk/openai v3 model → ai v4/v5 streamText; safe after pnpm install with ai@^5
+		model: input.model as any,
 		system: input.systemPrompt,
 		messages,
 		tools: toAITools(input.tools, { userId: input.userId }),

@@ -1,3 +1,4 @@
+import { AgentService } from '../contexts/agent/services/agent.service'
 import { DrizzleAccountRepository } from '../contexts/finance/repositories/account.repository.drizzle'
 import { DrizzleIncomeRepository } from '../contexts/finance/repositories/income.repository.drizzle'
 import { DrizzleTaxRepository } from '../contexts/finance/repositories/tax.repository.drizzle'
@@ -17,6 +18,7 @@ import { LiquidityCalculatorV0 } from '../contexts/planning/calculators/liquidit
 import { S3CompatBlobClient, VercelBlobClient } from './clients/blob.client'
 import type { IBlobClient, ILLMClient, IMemoryClient } from './clients/interfaces'
 import { LiteLLMClient } from './clients/llm.client'
+import { getLiteLLMProvider } from './clients/llm-ai-sdk'
 import { PdfParseClient } from './clients/pdf.client'
 import { Mem0CloudClient, Mem0SelfhostClient } from './clients/memory.client'
 import { getDrizzle } from './db/client'
@@ -41,6 +43,7 @@ export type Container = {
 	extractionService: ExtractionService
 	financeService: FinanceService
 	liquidityCalculator: LiquidityCalculatorV0
+	agentService: AgentService
 }
 
 let _container: Container | undefined
@@ -163,6 +166,10 @@ export function getContainer(): Container {
 	// Planning context
 	const liquidityCalculator = new LiquidityCalculatorV0()
 
+	// Agent context — cast bridges @ai-sdk/openai v3 model → ai LanguageModel; resolves after pnpm install with ai@^5
+	const llmModel = getLiteLLMProvider()(env.LLM_MODEL_PLANNER) as any
+	const agentService = new AgentService({ docRepo, incomeRepo, model: llmModel })
+
 	_container = {
 		env,
 		eventBus,
@@ -176,6 +183,7 @@ export function getContainer(): Container {
 		extractionService,
 		financeService,
 		liquidityCalculator,
+		agentService,
 	}
 	return _container
 }

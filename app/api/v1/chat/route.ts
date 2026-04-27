@@ -1,46 +1,39 @@
-import { streamText } from 'ai'
 import { NextResponse } from 'next/server'
-
 import { getClerkUserId } from '@/lib/server/auth'
-import { getLiteLLMProvider } from '@/lib/shared/clients/llm-ai-sdk'
-import { logger } from '@/lib/shared/telemetry/logger'
+import { getContainer } from '@/lib/shared/container'
 import { generateTraceId } from '@/lib/shared/telemetry/trace'
 import { errorResponse } from '@/lib/shared/types/result'
-
-const SYSTEM_PROMPT = `אתה יועץ פיננסי מקצועי שעוזר למשתמשים לתכנן את עתידם הכלכלי.
-
-כללים:
-- השב תמיד בעברית, אלא אם המשתמש פונה בשפה אחרת.
-- אל תבצע חישובים מתמטיים בעצמך — הפנה את המשתמש לכלים מתאימים או חשב באמצעות כלים זמינים.
-- ציין מקורות כשאתה מסתמך על מידע ספציפי (חוקים, תקנות, שיעורי מס).
-- היה כנה כשאינך יודע תשובה — עדיף להודות באי-ידיעה מאשר לתת מידע שגוי.
-- אל תספק ייעוץ השקעות ספציפי — הדגש שיש להתייעץ עם יועץ מורשה.
-- התמקד בתכנון פיננסי כללי: תקציב, חיסכון, פנסיה, ביטוח ומיסים בישראל.`
 
 export async function POST(req: Request) {
 	const requestId = generateTraceId()
 	const userId = await getClerkUserId()
-
 	if (!userId) {
 		return NextResponse.json(
 			errorResponse({ code: 'UNAUTHORIZED', message: 'Authentication required' }, requestId),
 			{ status: 401 },
 		)
 	}
-
 	const { messages } = await req.json()
+	const last = messages?.[messages.length - 1]
+	const message =
+		typeof last?.content === 'string'
+			? last.content
+			: (last?.parts
+					?.map((p: any) => (p.type === 'text' ? p.text : ''))
+					.join('') ?? '')
 
-	const provider = getLiteLLMProvider()
-	// Cast to any to bridge @ai-sdk/openai v3 model → ai v4 streamText compatibility
-	const model = provider(process.env.LLM_MODEL_PLANNER ?? 'gpt-4o') as any
-
-	logger.info({ userId, requestId, messageCount: messages.length }, 'Chat request received')
-
-	const result = streamText({
-		model,
-		system: SYSTEM_PROMPT,
-		messages,
+	const container = getContainer()
+	const internal = await container.identityService.getUserByClerkId(userId)
+	if (!internal) {
+		return NextResponse.json(
+			errorResponse({ code: 'NOT_FOUND', message: 'User not found' }, requestId),
+			{ status: 404 },
+		)
+	}
+	return container.agentService.chat({
+		userId: internal.id,
+		conversationId: 'web',
+		channel: 'web',
+		message,
 	})
-
-	return result.toDataStreamResponse()
 }
