@@ -1,5 +1,7 @@
 export interface IBlobClient {
 	upload(key: string, data: Buffer, contentType: string): Promise<{ url: string }>
+	/** Downloads the bytes for a previously-uploaded object by key. */
+	download(key: string): Promise<Buffer>
 	getSignedUrl(key: string, expiresInSecs?: number | undefined): Promise<string>
 	delete(key: string): Promise<void>
 }

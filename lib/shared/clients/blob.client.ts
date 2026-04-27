@@ -10,6 +10,14 @@ export class VercelBlobClient implements IBlobClient {
 		return { url: blob.url }
 	}
 
+	async download(key: string): Promise<Buffer> {
+		const url = `${process.env.BLOB_READ_BASE_URL ?? ''}/${key}`
+		const res = await fetch(url)
+		if (!res.ok) throw new Error(`blob fetch failed: ${res.status}`)
+		const ab = await res.arrayBuffer()
+		return Buffer.from(ab)
+	}
+
 	async getSignedUrl(key: string, _expiresInSecs?: number | undefined): Promise<string> {
 		// Vercel Blob public URLs are directly accessible, no signing needed
 		const { head } = await import('@vercel/blob')
@@ -66,6 +74,16 @@ export class S3CompatBlobClient implements IBlobClient {
 			}),
 		)
 		return { url: `${this.endpoint}/${this.bucket}/${key}` }
+	}
+
+	async download(key: string): Promise<Buffer> {
+		const { GetObjectCommand } = await import('@aws-sdk/client-s3')
+		const client = await this.getClient()
+		const res = await client.send(new GetObjectCommand({ Bucket: this.bucket, Key: key }))
+		if (!res.Body) return Buffer.alloc(0)
+		const chunks: Buffer[] = []
+		for await (const chunk of res.Body as AsyncIterable<Buffer>) chunks.push(chunk)
+		return Buffer.concat(chunks)
 	}
 
 	async getSignedUrl(key: string, expiresInSecs?: number | undefined): Promise<string> {
