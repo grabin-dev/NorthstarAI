@@ -68,4 +68,8 @@ export class DrizzleUserRepository implements IUserRepository {
 	async setTgUserId(userId: string, tgUserId: string): Promise<void> {
 		await this.db.update(users).set({ tgUserId }).where(eq(users.id, userId))
 	}
+
+	async updateOnboardingState(userId: string, state: Record<string, unknown>): Promise<void> {
+		await this.db.update(users).set({ onboardingState: state }).where(eq(users.id, userId))
+	}
 }

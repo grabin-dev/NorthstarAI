@@ -1,13 +1,16 @@
 'use client'
 
 import { UserButton } from '@clerk/nextjs'
-import { Bell, FileText, Landmark, LayoutDashboard, MessageSquare, Receipt, Settings2, Upload } from 'lucide-react'
+import { Bell, ClipboardCheck, FileText, Landmark, LayoutDashboard, MessageSquare, Receipt, Settings2, Upload } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 
+import { AlertBadge } from '@/components/alert-badge'
+
 const navItems = [
 	{ key: 'overview', href: '/overview', icon: LayoutDashboard },
+	{ key: 'onboarding', href: '/onboarding', icon: ClipboardCheck },
 	{ key: 'equity', href: '/equity', icon: Landmark },
 	{ key: 'taxes', href: '/taxes', icon: Receipt },
 	{ key: 'chat', href: '/chat', icon: MessageSquare },
@@ -42,7 +45,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 												: 'text-muted-foreground hover:bg-accent/50 hover:text-foreground'
 										}`}
 									>
-										<Icon className="h-4 w-4" />
+										<span className="relative">
+											<Icon className="h-4 w-4" />
+											{key === 'alerts' && <AlertBadge />}
+										</span>
 										<span>{t(`nav.${key}`)}</span>
 									</Link>
 								</li>
@@ -80,7 +86,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 												: 'text-muted-foreground hover:text-foreground'
 										}`}
 									>
-										<Icon className="h-5 w-5" />
+										<span className="relative">
+											<Icon className="h-5 w-5" />
+											{key === 'alerts' && <AlertBadge />}
+										</span>
 										<span>{t(`nav.${key}`)}</span>
 									</Link>
 								</li>

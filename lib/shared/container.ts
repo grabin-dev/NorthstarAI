@@ -27,6 +27,11 @@ import type { IExtractionVersionRepository } from '../contexts/ingestion/reposit
 import { DrizzleExtractionVersionRepository } from '../contexts/ingestion/repositories/extraction-version.repository.drizzle'
 import { ClassificationService } from '../contexts/ingestion/services/classification.service'
 import { ExtractionService } from '../contexts/ingestion/services/extraction.service'
+import { DrizzleAlertRepository } from '../contexts/notification/repositories/alert.repository.drizzle'
+import type { IAlertRepository } from '../contexts/notification/repositories/alert.repository'
+import { DrizzleExpectedFormRepository } from '../contexts/notification/repositories/expected-form.repository.drizzle'
+import { AlertService } from '../contexts/notification/services/alert.service'
+import { OnboardingService } from '../contexts/onboarding/services/onboarding.service'
 import { LiquidityCalculatorV0 } from '../contexts/planning/calculators/liquidity.calculator'
 import { S3CompatBlobClient, VercelBlobClient } from './clients/blob.client'
 import type { IBlobClient, ILLMClient, IMemoryClient } from './clients/interfaces'
@@ -61,6 +66,10 @@ export type Container = {
 	financeService: FinanceService
 	liquidityCalculator: LiquidityCalculatorV0
 	agentService: AgentService
+	onboardingService: OnboardingService
+	alertRepo: IAlertRepository
+	expectedFormRepo: DrizzleExpectedFormRepository
+	alertService: AlertService
 }
 
 let _container: Container | undefined
@@ -254,6 +263,18 @@ export function getContainer(): Container {
 	// Planning context
 	const liquidityCalculator = new LiquidityCalculatorV0()
 
+	// Notification context
+	const alertRepo = new DrizzleAlertRepository(db)
+	const expectedFormRepo = new DrizzleExpectedFormRepository(db)
+	const alertService = new AlertService(alertRepo, expectedFormRepo, docRepo)
+
+	// Onboarding context
+	const onboardingService = new OnboardingService({
+		identityService,
+		docRepo,
+		expectedFormRepo,
+	})
+
 	// Agent context
 	const conversationRepo = new DrizzleConversationRepository(db)
 	const llmModel = getLiteLLMProvider().chat(env.LLM_MODEL_PLANNER)
@@ -276,6 +297,10 @@ export function getContainer(): Container {
 		financeService,
 		liquidityCalculator,
 		agentService,
+		onboardingService,
+		alertRepo,
+		expectedFormRepo,
+		alertService,
 	}
 	return _container
 }

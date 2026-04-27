@@ -6,4 +6,5 @@ export interface IUserRepository {
 	findById(id: string): Promise<User | null>
 	create(input: CreateUserInput): Promise<User>
 	setTgUserId(userId: string, tgUserId: string): Promise<void>
+	updateOnboardingState(userId: string, state: Record<string, unknown>): Promise<void>
 }

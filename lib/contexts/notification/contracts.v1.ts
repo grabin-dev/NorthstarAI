@@ -1,2 +1,6 @@
-// Populated in Phase 3
-export type INotificationContract = {}
+export type { Alert, AlertKind, AlertSeverity, SuggestedAction } from './domain/types'
+export type { ExpectedForm, ExpectedFormStatus } from './domain/types'
+export type { AlertPreferences, NotificationChannel } from './domain/types'
+export type { IAlertRepository, AlertFilters, CreateAlertInput } from './repositories/alert.repository'
+export type { IExpectedFormRepository, CreateExpectedFormInput } from './repositories/expected-form.repository'
+export { AlertService } from './services/alert.service'

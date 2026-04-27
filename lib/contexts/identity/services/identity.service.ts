@@ -39,4 +39,12 @@ export class IdentityService {
 		await this.userRepo.setTgUserId(user.id, tgUserId)
 		return { ...user, tgUserId }
 	}
+
+	async getUserById(id: string): Promise<User | null> {
+		return this.userRepo.findById(id)
+	}
+
+	async updateOnboardingState(userId: string, state: Record<string, unknown>): Promise<void> {
+		await this.userRepo.updateOnboardingState(userId, state)
+	}
 }
