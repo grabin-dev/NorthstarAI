@@ -48,6 +48,13 @@ export class FinanceService {
 		this.accountRepo = deps.accountRepo
 	}
 
+	async queryIncomeEvents(
+		userId: string,
+		filters?: { year?: number | undefined; kind?: string | undefined },
+	) {
+		return this.incomeRepo.findByUser(userId, filters)
+	}
+
 	async storeForm106Extraction(input: StoreForm106Input): Promise<void> {
 		const { userId, documentId, extractionVersionId, data } = input
 		const yearEnd = `${data.taxYear}-12-31`

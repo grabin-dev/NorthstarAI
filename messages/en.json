@@ -1,6 +1,7 @@
 {
 	"common": {
 		"appName": "Financial Planner",
+		"appDescription": "Manage and analyse your financial documents",
 		"loading": "Loading...",
 		"error": "Error",
 		"retry": "Retry",
@@ -23,5 +24,27 @@
 		"partial": "Partial",
 		"estimated": "Estimated",
 		"missing": "Missing"
+	},
+	"chat": {
+		"greetingLine1": "Hi! 👋 I'm your financial planner.",
+		"greetingLine2": "How can I help you today?",
+		"inputPlaceholder": "Ask a question about financial planning..."
+	},
+	"documents": {
+		"title": "Documents",
+		"upload": "Upload document",
+		"empty": "No documents yet",
+		"emptyDescription": "Upload a document to get started",
+		"unknownType": "Unclassified"
+	},
+	"overview": {
+		"netLiquid": "Net liquid",
+		"netWorth": "Net worth",
+		"docsCount": "Documents",
+		"alertsCount": "Alerts",
+		"getStartedTitle": "Let's get started",
+		"getStartedSubtitle": "Upload a Form 106 from your employer so we can compute your tax picture",
+		"getStartedBody": "Once uploaded, the system extracts the data automatically and shows your financial overview.",
+		"thisYearSalary": "This year's salary"
 	}
 }

@@ -1,6 +1,7 @@
 {
 	"common": {
 		"appName": "מתכנן פיננסי",
+		"appDescription": "כלי לניהול וניתוח מסמכים פיננסיים",
 		"loading": "טוען...",
 		"error": "שגיאה",
 		"retry": "נסה שוב",
@@ -23,5 +24,27 @@
 		"partial": "חלקי",
 		"estimated": "מוערך",
 		"missing": "חסר"
+	},
+	"chat": {
+		"greetingLine1": "שלום! 👋 אני היועץ הפיננסי שלך.",
+		"greetingLine2": "איך אוכל לעזור לך היום?",
+		"inputPlaceholder": "שאל שאלה על תכנון פיננסי..."
+	},
+	"documents": {
+		"title": "מסמכים",
+		"upload": "העלאת מסמך",
+		"empty": "אין מסמכים עדיין",
+		"emptyDescription": "העלו מסמך כדי להתחיל",
+		"unknownType": "ללא סיווג"
+	},
+	"overview": {
+		"netLiquid": "נזילות נטו",
+		"netWorth": "שווי נקי",
+		"docsCount": "מסמכים",
+		"alertsCount": "התראות",
+		"getStartedTitle": "בואו נתחיל",
+		"getStartedSubtitle": "העלו טופס 106 מהמעסיק כדי שנוכל לחשב את תמונת המס שלכם",
+		"getStartedBody": "לאחר העלאת המסמך, המערכת תחלץ את הנתונים באופן אוטומטי ותציג את סקירת המצב הפיננסי שלכם.",
+		"thisYearSalary": "שכר השנה"
 	}
 }

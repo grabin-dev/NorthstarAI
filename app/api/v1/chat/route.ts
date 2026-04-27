@@ -35,5 +35,6 @@ export async function POST(req: Request) {
 		conversationId: 'web',
 		channel: 'web',
 		message,
+		locale: internal.locale,
 	})
 }

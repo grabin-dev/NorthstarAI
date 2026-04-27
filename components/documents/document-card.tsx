@@ -1,4 +1,5 @@
 import { FileText } from 'lucide-react'
+import { useFormatter, useLocale } from 'next-intl'
 import Link from 'next/link'
 
 import { Badge } from '@/components/ui/badge'
@@ -12,6 +13,10 @@ export type DocumentCardProps = {
 }
 
 export function DocumentCard({ id, filename, docType, uploadedAt, source }: DocumentCardProps) {
+	const format = useFormatter()
+	const locale = useLocale()
+	const dateLabel = format.dateTime(new Date(uploadedAt), { dateStyle: 'medium' })
+	void locale // formatter already reads it from context; kept for clarity
 	return (
 		<Link
 			href={`/documents/${id}`}
@@ -21,7 +26,7 @@ export function DocumentCard({ id, filename, docType, uploadedAt, source }: Docu
 			<div className="flex min-w-0 flex-1 flex-col gap-1">
 				<span className="truncate text-sm font-medium">{filename}</span>
 				<span className="text-xs text-muted-foreground">
-					{new Date(uploadedAt).toLocaleDateString('he-IL')} &middot; {source}
+					{dateLabel} &middot; {source}
 				</span>
 			</div>
 			<Badge variant="secondary">{docType}</Badge>

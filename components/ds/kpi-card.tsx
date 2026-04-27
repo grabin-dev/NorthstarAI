@@ -9,7 +9,7 @@ type ConfidenceLevel = 'confirmed' | 'partial' | 'estimated' | 'missing'
 
 export interface KpiCardProps {
 	label: string
-	value: string
+	value: string | React.ReactNode
 	confidence?: ConfidenceLevel
 	icon?: LucideIcon
 	trend?: {

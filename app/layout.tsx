@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { Heebo, Inter } from 'next/font/google'
 import { NextIntlClientProvider } from 'next-intl'
-import { getLocale, getMessages } from 'next-intl/server'
+import { getLocale, getMessages, getTranslations } from 'next-intl/server'
 import { Providers } from '@/components/providers'
 import './globals.css'
 
@@ -15,9 +15,12 @@ const inter = Inter({
 	subsets: ['latin'],
 })
 
-export const metadata: Metadata = {
-	title: 'מתכנן פיננסי',
-	description: 'כלי לניהול וניתוח מסמכים פיננסיים',
+export async function generateMetadata(): Promise<Metadata> {
+	const t = await getTranslations('common')
+	return {
+		title: t('appName'),
+		description: t('appDescription'),
+	}
 }
 
 export default async function RootLayout({
