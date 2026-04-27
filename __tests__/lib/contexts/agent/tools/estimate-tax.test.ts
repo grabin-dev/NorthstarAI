@@ -25,10 +25,10 @@ describe('estimate_tax tool', () => {
 		expect((result.effectiveRate as string).endsWith('%')).toBe(true)
 		expect(result.raw).toBeDefined()
 
-		const raw = result.raw as Record<string, string>
-		expect(BigInt(raw.grossIncomeMinor)).toBe(24_000_000n)
-		expect(BigInt(raw.netIncomeMinor)).toBeGreaterThan(0n)
-		expect(BigInt(raw.totalDeductionsMinor)).toBeGreaterThan(0n)
+		const raw = result.raw as Record<string, string | undefined>
+		expect(BigInt(raw.grossIncomeMinor!)).toBe(24_000_000n)
+		expect(BigInt(raw.netIncomeMinor!)).toBeGreaterThan(0n)
+		expect(BigInt(raw.totalDeductionsMinor!)).toBeGreaterThan(0n)
 	})
 
 	it('accepts custom credit points', async () => {
@@ -42,12 +42,12 @@ describe('estimate_tax tool', () => {
 			ctx,
 		)) as Record<string, unknown>
 
-		const raw375 = result2.raw as Record<string, string>
-		const raw225 = result225.raw as Record<string, string>
+		const raw375 = result2.raw as Record<string, string | undefined>
+		const raw225 = result225.raw as Record<string, string | undefined>
 
 		// More credit points should mean lower income tax
-		expect(BigInt(raw375.incomeTaxMinor)).toBeLessThan(
-			BigInt(raw225.incomeTaxMinor),
+		expect(BigInt(raw375.incomeTaxMinor!)).toBeLessThan(
+			BigInt(raw225.incomeTaxMinor!),
 		)
 		// But NI and health tax should be the same
 		expect(raw375.nationalInsuranceMinor).toBe(raw225.nationalInsuranceMinor)
@@ -62,8 +62,8 @@ describe('estimate_tax tool', () => {
 		)) as Record<string, unknown>
 
 		expect(result.jurisdiction).toBe('IL')
-		const raw = result.raw as Record<string, string>
-		expect(BigInt(raw.grossIncomeMinor)).toBe(12_000_000n)
+		const raw = result.raw as Record<string, string | undefined>
+		expect(BigInt(raw.grossIncomeMinor!)).toBe(12_000_000n)
 	})
 
 	it('defaults jurisdiction to IL', async () => {
@@ -81,9 +81,9 @@ describe('estimate_tax tool', () => {
 			ctx,
 		)) as Record<string, unknown>
 
-		const raw = result.raw as Record<string, string>
-		const net = BigInt(raw.netIncomeMinor)
-		const gross = BigInt(raw.grossIncomeMinor)
+		const raw = result.raw as Record<string, string | undefined>
+		const net = BigInt(raw.netIncomeMinor!)
+		const gross = BigInt(raw.grossIncomeMinor!)
 		expect(net).toBeLessThan(gross)
 		expect(net).toBeGreaterThan(0n)
 	})
