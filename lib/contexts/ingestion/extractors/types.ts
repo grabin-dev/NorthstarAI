@@ -26,9 +26,16 @@ export type ExtractorResult<T> =
 	| { status: 'needs_review'; data: Partial<T>; reason: string }
 	| { status: 'failed'; reason: string }
 
+/**
+ * Localised display name keyed by BCP 47 locale tag. Must include `he` and `en`
+ * as the platform's two baseline locales; additional locales (de, fr, …) may
+ * be added freely.
+ */
+export type DisplayName = { he: string; en: string } & Record<string, string>
+
 export interface IExtractor<TOutput = unknown> {
 	key: string
-	displayName: { he: string; en: string }
+	displayName: DisplayName
 	jurisdiction: string
 	classifierHints: ClassifierHint[]
 	outputSchema: z.ZodSchema<TOutput>

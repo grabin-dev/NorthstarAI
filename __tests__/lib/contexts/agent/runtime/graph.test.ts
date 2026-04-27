@@ -55,29 +55,40 @@ describe('Agent runtime', () => {
 		const mockEvents = [
 			{
 				id: 'ev-1',
+				category: 'income',
 				kind: 'salary',
 				amountMinor: 500000_00n,
 				currency: 'ILS',
 				eventDate: '2025-12-31',
+				counterparty: 'NVIDIA',
+				jurisdiction: 'IL',
 			},
 			{
 				id: 'ev-2',
+				category: 'income',
 				kind: 'bonus',
 				amountMinor: 50000_00n,
 				currency: 'ILS',
 				eventDate: '2025-12-31',
+				counterparty: 'NVIDIA',
+				jurisdiction: 'IL',
 			},
 		]
 
-		const queryIncomeEvents = vi.fn().mockResolvedValue(mockEvents)
-		const tool = createQueryEventsTool({ queryIncomeEvents })
+		const queryFinancialEvents = vi.fn().mockResolvedValue(mockEvents)
+		const tool = createQueryEventsTool({ queryFinancialEvents })
 		expect(tool.name).toBe('query_events')
 
 		const result = (await tool.execute({ kind: 'salary', year: 2025 }, { userId: 'u-1' })) as Array<
 			Record<string, unknown>
 		>
 
-		expect(queryIncomeEvents).toHaveBeenCalledWith('u-1', { kind: 'salary', year: 2025 })
+		expect(queryFinancialEvents).toHaveBeenCalledWith('u-1', {
+			category: undefined,
+			kind: 'salary',
+			year: 2025,
+			jurisdiction: undefined,
+		})
 		expect(result).toHaveLength(2)
 
 		// bigints must be serialised as strings

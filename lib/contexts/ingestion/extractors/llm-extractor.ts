@@ -1,6 +1,6 @@
 import type { ILLMClient } from '@/lib/shared/clients/interfaces'
 import type { FormTypeDefinition } from '../form-types/types'
-import type { ClassifierHint, ExtractorInput, ExtractorResult, IExtractor } from './types'
+import type { ClassifierHint, DisplayName, ExtractorInput, ExtractorResult, IExtractor } from './types'
 
 function stripJsonFences(s: string): string {
 	const trimmed = s.trim()
@@ -10,7 +10,7 @@ function stripJsonFences(s: string): string {
 
 export class LLMExtractor implements IExtractor {
 	readonly key: string
-	readonly displayName: Record<string, string>
+	readonly displayName: DisplayName
 	readonly jurisdiction: string
 	readonly classifierHints: ClassifierHint[]
 	readonly outputSchema: FormTypeDefinition['outputSchema']

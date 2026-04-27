@@ -1,5 +1,5 @@
 import type { z } from 'zod'
-import type { ClassifierHint } from '../extractors/types'
+import type { ClassifierHint, DisplayName } from '../extractors/types'
 
 export type Jurisdiction = 'IL' | 'US' | 'UK' | 'CA'
 
@@ -25,7 +25,7 @@ export type ExtractionMeta = {
 export type FormTypeDefinition = {
 	key: string
 	jurisdiction: Jurisdiction
-	displayName: Record<string, string>
+	displayName: DisplayName
 	classifierHints: ClassifierHint[]
 	outputSchema: z.ZodType
 	instructions: string

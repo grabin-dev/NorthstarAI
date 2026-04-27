@@ -1,5 +1,5 @@
 import { and, eq, sql } from 'drizzle-orm'
-import type { NodePgDatabase } from 'drizzle-orm/node-postgres'
+import type { DrizzleClient } from '@/lib/shared/db/client'
 import { equityGrants, vestingEvents } from '../db/schema'
 import type {
 	CreateEquityGrantInput,
@@ -10,7 +10,7 @@ import type {
 } from './equity.repository'
 
 export class DrizzleEquityRepository implements IEquityRepository {
-	constructor(private db: NodePgDatabase<any>) {}
+	constructor(private db: DrizzleClient) {}
 
 	async createGrant(input: CreateEquityGrantInput): Promise<EquityGrant> {
 		const rows = await this.db

@@ -4,9 +4,9 @@
  * Usage:
  *   pnpm tsx scripts/probe-extraction.ts <path-to-pdf>
  *
- * Skips DB and HTTP entirely. Constructs the LLM client + classifier + form-106
- * extractor in-process, runs them against the PDF text, and prints every step
- * so we can see exactly what the model returned.
+ * Skips DB and HTTP entirely. Constructs the LLM client + classifier + generic
+ * LLM extractor in-process, runs them against the PDF text, and prints every
+ * step so we can see exactly what the model returned.
  */
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -16,8 +16,10 @@ import { config as dotenvConfig } from 'dotenv'
 dotenvConfig({ path: resolve(process.cwd(), '.env') })
 dotenvConfig({ path: resolve(process.cwd(), '.env.local'), override: true })
 
-import { Form106Extractor } from '@/lib/contexts/ingestion/extractors/form-106/extractor'
+import { LLMExtractor } from '@/lib/contexts/ingestion/extractors/llm-extractor'
 import { getExtractorHints, registerExtractor } from '@/lib/contexts/ingestion/extractors/registry'
+import { form106Definition } from '@/lib/contexts/ingestion/form-types/IL/form-106/definition'
+import { registerFormType, getAllFormTypes, getFormType } from '@/lib/contexts/ingestion/form-types/registry'
 import { ClassificationService } from '@/lib/contexts/ingestion/services/classification.service'
 import { LiteLLMClient } from '@/lib/shared/clients/llm.client'
 import { PdfParseClient } from '@/lib/shared/clients/pdf.client'
@@ -45,8 +47,13 @@ async function main() {
 
 	console.log('=== STEP 2: classify ===')
 	const llm = new LiteLLMClient(baseURL, apiKey)
-	const extractor = new Form106Extractor(llm)
-	registerExtractor(extractor)
+
+	// Register all form types + build generic extractors
+	registerFormType(form106Definition)
+	for (const def of getAllFormTypes()) {
+		registerExtractor(new LLMExtractor(def, llm))
+	}
+
 	const classifier = new ClassificationService(llm, getExtractorHints())
 	const cls = await classifier.classify({
 		documentId: 'probe',
@@ -57,13 +64,14 @@ async function main() {
 	console.log('classifier output:', cls)
 	console.log()
 
-	if (cls.extractorKey !== 'form_106' || cls.confidence < 0.7) {
-		console.log('classifier did NOT return form_106 with ≥0.7 confidence; stopping here')
+	if (cls.confidence < 0.7 || cls.extractorKey === 'unknown') {
+		console.log('classifier confidence < 0.7 or unknown; stopping here')
 		console.log('(this is the path that would create an extraction_backlog row)')
 		return
 	}
 
-	console.log('=== STEP 3: extract ===')
+	console.log(`=== STEP 3: extract (${cls.extractorKey}) ===`)
+	const extractor = new LLMExtractor(getFormType(cls.extractorKey)!, llm)
 	const result = await extractor.extract({
 		documentId: 'probe',
 		userId: 'probe',
@@ -87,6 +95,24 @@ async function main() {
 				1500,
 			),
 		)
+
+		// STEP 4: show what events would be generated
+		const formType = getFormType(cls.extractorKey)
+		if (formType && result.status === 'ok') {
+			console.log()
+			console.log('=== STEP 4: toEvents() ===')
+			const events = formType.toEvents(result.data, {
+				userId: 'probe',
+				documentId: 'probe',
+				extractionVersionId: 'probe',
+				jurisdiction: formType.jurisdiction,
+			})
+			for (const e of events) {
+				console.log(
+					` ${e.category}/${e.kind}: ${e.amountMinor.toString()} ${e.currency} (${e.counterparty ?? 'n/a'})`,
+				)
+			}
+		}
 	}
 }
 
