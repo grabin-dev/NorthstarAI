@@ -1,13 +1,21 @@
 import { AgentService } from '../contexts/agent/services/agent.service'
 import { DrizzleAccountRepository } from '../contexts/finance/repositories/account.repository.drizzle'
-import { DrizzleIncomeRepository } from '../contexts/finance/repositories/income.repository.drizzle'
-import { DrizzleTaxRepository } from '../contexts/finance/repositories/tax.repository.drizzle'
+import type { IEquityRepository } from '../contexts/finance/repositories/equity.repository'
+import { DrizzleEquityRepository } from '../contexts/finance/repositories/equity.repository.drizzle'
+import { DrizzleFinancialEventRepository } from '../contexts/finance/repositories/financial-event.repository.drizzle'
 import { FinanceService } from '../contexts/finance/services/finance.service'
 import { DrizzleHouseholdRepository } from '../contexts/identity/repositories/household.repository.drizzle'
 import { DrizzleUserRepository } from '../contexts/identity/repositories/user.repository.drizzle'
 import { IdentityService } from '../contexts/identity/services/identity.service'
-import { registerForm106 } from '../contexts/ingestion/extractors/form-106/extractor'
-import { getExtractor, getExtractorHints } from '../contexts/ingestion/extractors/registry'
+import { LLMExtractor } from '../contexts/ingestion/extractors/llm-extractor'
+import { registerExtractor, getExtractor, getExtractorHints } from '../contexts/ingestion/extractors/registry'
+import { registerEquityYearEndSummary } from '../contexts/ingestion/extractors/equity-year-end-summary/extractor'
+import { form106Definition } from '../contexts/ingestion/form-types/IL/form-106/definition'
+import {
+	registerFormType,
+	getFormType,
+	getAllFormTypes,
+} from '../contexts/ingestion/form-types/registry'
 import type { IDocumentRepository } from '../contexts/ingestion/repositories/document.repository'
 import { DrizzleDocumentRepository } from '../contexts/ingestion/repositories/document.repository.drizzle'
 import { DrizzleExtractionBacklogRepository } from '../contexts/ingestion/repositories/extraction-backlog.repository.drizzle'
@@ -38,6 +46,7 @@ export type Container = {
 	llm: ILLMClient
 	memory: IMemoryClient
 	docRepo: IDocumentRepository
+	equityRepo: IEquityRepository
 	identityService: IdentityService
 	classificationService: ClassificationService
 	extractionService: ExtractionService
@@ -81,9 +90,18 @@ export function getContainer(): Container {
 	const householdRepo = new DrizzleHouseholdRepository(db)
 	const identityService = new IdentityService({ userRepo, householdRepo })
 
-	// Ingestion context
-	registerForm106(llm)
+	// Register form types (generic pipeline)
+	registerFormType(form106Definition)
 
+	// Build generic LLM extractors from all registered form type definitions
+	for (const def of getAllFormTypes()) {
+		registerExtractor(new LLMExtractor(def, llm))
+	}
+
+	// Legacy extractors that write to asset tables (not financial_events)
+	registerEquityYearEndSummary(llm)
+
+	// All extractors (generic LLMExtractors + legacy) are in the extractor registry
 	const classificationService = new ClassificationService(llm, getExtractorHints())
 
 	const docRepo = new DrizzleDocumentRepository(db)
@@ -91,10 +109,10 @@ export function getContainer(): Container {
 	const extractionBacklogRepo = new DrizzleExtractionBacklogRepository(db)
 
 	// Finance context
-	const incomeRepo = new DrizzleIncomeRepository(db)
-	const taxRepo = new DrizzleTaxRepository(db)
+	const financialEventRepo = new DrizzleFinancialEventRepository(db)
 	const accountRepo = new DrizzleAccountRepository(db)
-	const financeService = new FinanceService({ incomeRepo, taxRepo, accountRepo })
+	const equityRepo: IEquityRepository = new DrizzleEquityRepository(db)
+	const financeService = new FinanceService({ financialEventRepo, accountRepo, equityRepo })
 
 	const extractionService = new ExtractionService(
 		classificationService,
@@ -106,7 +124,7 @@ export function getContainer(): Container {
 			const buf = await blob.download(key)
 			return pdfClient.extractText(buf)
 		},
-		// onExtractionCompleted: write extraction_versions, then store by extractor key
+		// onExtractionCompleted: write extraction_versions, then generic event mapping
 		async (documentId, extractorKey, result) => {
 			const v = await extractionVersionRepo.create({
 				documentId,
@@ -114,20 +132,47 @@ export function getContainer(): Container {
 				extractorVersion: '1',
 				modelUsed: process.env.LLM_MODEL_EXTRACTOR ?? null,
 				status: result.status as 'ok' | 'partial' | 'needs_review' | 'failed',
-				// jsonb columns can't store bigints — round-trip through a JSON string with a
-				// bigint serialiser so values land as decimal strings (still queryable as text).
 				rawOutputJson:
 					'data' in result
 						? JSON.parse(
-								JSON.stringify(result.data, (_k, v) => (typeof v === 'bigint' ? v.toString() : v)),
+								JSON.stringify(result.data, (_k, v) =>
+									typeof v === 'bigint' ? v.toString() : v,
+								),
 							)
 						: null,
 				confidenceScore: 'confidence' in result ? result.confidence : null,
 			})
-			if (extractorKey === 'form_106' && result.status === 'ok') {
+
+			// Generic: look up form type, call toEvents(), store in financial_events
+			const formType = getFormType(extractorKey)
+			if (formType && (result.status === 'ok' || result.status === 'partial')) {
 				const doc = await docRepo.findById(documentId)
 				if (!doc) return
-				await financeService.storeForm106Extraction({
+				const events = formType.toEvents((result as any).data, {
+					userId: doc.userId,
+					documentId,
+					extractionVersionId: v.id,
+					jurisdiction: formType.jurisdiction,
+				})
+				if (events.length > 0) {
+					await financialEventRepo.createMany(
+						events.map((e) => ({
+							...e,
+							userId: doc.userId,
+							documentId,
+							extractionVersionId: v.id,
+							jurisdiction: formType.jurisdiction,
+							schemaKey: formType.key,
+						})),
+					)
+				}
+			}
+
+			// Legacy: equity extractors write to asset tables
+			if (extractorKey === 'equity_year_end_summary' && result.status === 'ok') {
+				const doc = await docRepo.findById(documentId)
+				if (!doc) return
+				await financeService.storeEquityYearEndExtraction({
 					userId: doc.userId,
 					documentId,
 					extractionVersionId: v.id,
@@ -193,10 +238,9 @@ export function getContainer(): Container {
 	// Planning context
 	const liquidityCalculator = new LiquidityCalculatorV0()
 
-	// Agent context — use .chat() (chat-completions API). The default callable
-	// targets the Responses API which NVIDIA Inference Hub doesn't expose.
+	// Agent context
 	const llmModel = getLiteLLMProvider().chat(env.LLM_MODEL_PLANNER)
-	const agentService = new AgentService({ docRepo, incomeRepo, model: llmModel })
+	const agentService = new AgentService({ docRepo, financialEventRepo, model: llmModel })
 
 	_container = {
 		env,
@@ -206,6 +250,7 @@ export function getContainer(): Container {
 		llm,
 		memory,
 		docRepo,
+		equityRepo,
 		identityService,
 		classificationService,
 		extractionService,

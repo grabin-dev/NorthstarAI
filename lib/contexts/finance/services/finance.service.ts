@@ -1,148 +1,95 @@
-import type { CreateIncomeEvent, CreateTaxEvent } from '../domain/types'
 import type { IAccountRepository } from '../repositories/account.repository'
-import type { IIncomeRepository } from '../repositories/income.repository'
-import type { ITaxRepository } from '../repositories/tax.repository'
+import type { IEquityRepository } from '../repositories/equity.repository'
+import type { IFinancialEventRepository } from '../repositories/financial-event.repository'
 
-type Form106Data = {
-	taxYear: number
-	employer: { name: string; taxId: string; employeeId: string }
-	income: {
-		grossSalary: bigint
-		bonuses: bigint
-		equityComp102Ordinary: bigint
-		equityComp102Cg: bigint
-		equityComp3i: bigint
-		otherTaxable: bigint
-	}
-	withholdings: {
-		incomeTax: bigint
-		bituachLeumiEmployee: bigint
-		masBriut: bigint
-	}
-	pensionContributions: {
-		employee: bigint
-		employer: bigint
-		pitzuimEmployer: bigint
-	}
+type EquityVestEvent = {
+	vestDate: string
+	sharesVested: bigint
+	fmvAtVestMinor?: bigint | undefined
 }
-
-type StoreForm106Input = {
+type EquityGrant = {
+	grantIdExternal: string
+	grantDate: string
+	instrument: string
+	totalShares: bigint
+	taxTrack: '102_cg' | '102_ordinary' | '3i' | 'unknown'
+	vestEvents: EquityVestEvent[]
+}
+type EquityYearEndSummaryData = {
+	asOfDate: string
+	taxYear: number
+	broker: string
+	currency: string
+	grants: EquityGrant[]
+}
+type StoreEquityYearEndInput = {
 	userId: string
 	documentId: string
 	extractionVersionId: string
-	data: Form106Data
+	data: EquityYearEndSummaryData
 }
 
 export class FinanceService {
-	private readonly incomeRepo: IIncomeRepository
-	private readonly taxRepo: ITaxRepository
+	private readonly financialEventRepo: IFinancialEventRepository
 	private readonly accountRepo: IAccountRepository
+	private readonly equityRepo: IEquityRepository | undefined
 
 	constructor(deps: {
-		incomeRepo: IIncomeRepository
-		taxRepo: ITaxRepository
+		financialEventRepo: IFinancialEventRepository
 		accountRepo: IAccountRepository
+		equityRepo?: IEquityRepository
 	}) {
-		this.incomeRepo = deps.incomeRepo
-		this.taxRepo = deps.taxRepo
+		this.financialEventRepo = deps.financialEventRepo
 		this.accountRepo = deps.accountRepo
+		this.equityRepo = deps.equityRepo
 	}
 
-	async queryIncomeEvents(
-		userId: string,
-		filters?: { year?: number | undefined; kind?: string | undefined },
-	) {
-		return this.incomeRepo.findByUser(userId, filters)
+	async getIncomeByYear(userId: string, year: number) {
+		return this.financialEventRepo.findByUser(userId, { category: 'income', year })
 	}
 
-	async storeForm106Extraction(input: StoreForm106Input): Promise<void> {
+	async getTaxSummary(userId: string, year: number) {
+		return this.financialEventRepo.findByUser(userId, { category: 'tax', year })
+	}
+
+	async getAllEventsByYear(userId: string, year: number) {
+		return this.financialEventRepo.findByUser(userId, { year })
+	}
+
+	/** All income events for a user across years — used by overview's "latest year with data" UX. */
+	async getAllIncomeEvents(userId: string) {
+		return this.financialEventRepo.findByUser(userId, { category: 'income' })
+	}
+
+	async storeEquityYearEndExtraction(input: StoreEquityYearEndInput): Promise<void> {
+		if (!this.equityRepo) throw new Error('FinanceService: equityRepo not configured')
 		const { userId, documentId, extractionVersionId, data } = input
-		const yearEnd = `${data.taxYear}-12-31`
-
-		const base = {
-			userId,
-			eventDate: yearEnd,
-			currency: 'ILS',
-			sourceDocId: documentId,
-			extractionVersionId,
-		} as const
-
-		const incomeEntries: CreateIncomeEvent[] = [
-			{
-				...base,
-				kind: 'salary',
-				amountMinor: data.income.grossSalary,
-				employer: data.employer.name,
-			},
-		]
-
-		if (data.income.bonuses > 0n) {
-			incomeEntries.push({
-				...base,
-				kind: 'bonus',
-				amountMinor: data.income.bonuses,
-				employer: data.employer.name,
-			})
+		for (const grant of data.grants) {
+			let stored = await this.equityRepo.findGrantByExternalId(userId, grant.grantIdExternal)
+			if (!stored) {
+				stored = await this.equityRepo.createGrant({
+					userId,
+					grantIdExternal: grant.grantIdExternal,
+					instrument: grant.instrument,
+					grantedAt: grant.grantDate,
+					sharesTotal: grant.totalShares,
+					taxTrack: grant.taxTrack,
+					sourceDocId: documentId,
+					extractionVersionId,
+				})
+			}
+			for (const v of grant.vestEvents) {
+				await this.equityRepo.createVestingEvent({
+					userId,
+					grantId: stored.id,
+					eventDate: v.vestDate,
+					sharesVested: v.sharesVested,
+					fmvUsdMinorAtVest: v.fmvAtVestMinor ?? 0n,
+					fxIlsAtVest: '0',
+					sourceDocId: documentId,
+					extractionVersionId,
+				})
+			}
 		}
-
-		if (data.income.equityComp102Cg > 0n) {
-			incomeEntries.push({
-				...base,
-				kind: 'rsu_vest_income',
-				amountMinor: data.income.equityComp102Cg,
-				employer: data.employer.name,
-				sourceLabelHe: '102 רווח הון',
-			})
-		}
-
-		if (data.income.equityComp102Ordinary > 0n) {
-			incomeEntries.push({
-				...base,
-				kind: 'rsu_vest_income',
-				amountMinor: data.income.equityComp102Ordinary,
-				employer: data.employer.name,
-				sourceLabelHe: '102 הכנסת עבודה',
-			})
-		}
-
-		if (data.income.equityComp3i > 0n) {
-			incomeEntries.push({
-				...base,
-				kind: 'rsu_vest_income',
-				amountMinor: data.income.equityComp3i,
-				employer: data.employer.name,
-				sourceLabelHe: '3(ט)',
-			})
-		}
-
-		if (data.income.otherTaxable > 0n) {
-			incomeEntries.push({
-				...base,
-				kind: 'other',
-				amountMinor: data.income.otherTaxable,
-				employer: data.employer.name,
-			})
-		}
-
-		const taxEntries: CreateTaxEvent[] = [
-			{
-				...base,
-				kind: 'payroll_withholding',
-				amountMinor: data.withholdings.incomeTax,
-			},
-			{
-				...base,
-				kind: 'national_insurance',
-				amountMinor: data.withholdings.bituachLeumiEmployee,
-			},
-			{
-				...base,
-				kind: 'health_tax',
-				amountMinor: data.withholdings.masBriut,
-			},
-		]
-
-		await Promise.all(incomeEntries.map((e) => this.incomeRepo.create(e)))
-		await Promise.all(taxEntries.map((e) => this.taxRepo.create(e)))
 	}
 }
