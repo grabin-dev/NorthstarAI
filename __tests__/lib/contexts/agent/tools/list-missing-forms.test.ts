@@ -123,4 +123,32 @@ describe('createListMissingFormsTool', () => {
 
 		expect(result.taxYear).toBe(2023)
 	})
+
+	it('accepts Hebrew "ישראל" as jurisdiction alias', async () => {
+		const dep = makeDep([{ schemaKey: 'form_106' }])
+		const tool = createListMissingFormsTool({ findByUser: dep })
+
+		const result = (await tool.execute(
+			{ jurisdiction: 'ישראל', taxYear: 2025 },
+			{ userId: 'u-1' },
+		)) as MissingFormsResult
+
+		expect(dep).toHaveBeenCalledWith('u-1', { year: 2025, jurisdiction: 'IL' })
+		expect(result.jurisdiction).toBe('IL')
+		expect(result.found).toEqual(['form_106'])
+		expect(result.missing).toEqual(['schwab_holdings', 'trustee_statement'])
+	})
+
+	it('accepts "Israel" / "israel" as jurisdiction alias', async () => {
+		const dep = makeDep([])
+		const tool = createListMissingFormsTool({ findByUser: dep })
+
+		const result = (await tool.execute(
+			{ jurisdiction: 'Israel', taxYear: 2025 },
+			{ userId: 'u-1' },
+		)) as MissingFormsResult
+
+		expect(result.jurisdiction).toBe('IL')
+		expect(result.missing).toEqual(['form_106', 'schwab_holdings', 'trustee_statement'])
+	})
 })

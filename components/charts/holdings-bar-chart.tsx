@@ -43,11 +43,7 @@ export function HoldingsBarChart({ data }: { data: HoldingsDatum[] }) {
 	return (
 		<div dir="ltr" className="h-72 w-full">
 			<ResponsiveContainer width="100%" height="100%">
-				<BarChart
-					data={data}
-					layout="vertical"
-					margin={{ top: 8, right: 24, bottom: 8, left: 64 }}
-				>
+				<BarChart data={data} layout="vertical" margin={{ top: 8, right: 24, bottom: 8, left: 64 }}>
 					<CartesianGrid strokeDasharray="3 3" className="stroke-border" />
 					<XAxis
 						type="number"
@@ -69,8 +65,9 @@ export function HoldingsBarChart({ data }: { data: HoldingsDatum[] }) {
 							borderRadius: '0.5rem',
 							color: 'hsl(var(--card-foreground))',
 						}}
-						formatter={(value: number, _name: string, props: { payload: HoldingsDatum }) => {
+						formatter={(value: number, _name: string, props: { payload?: HoldingsDatum }) => {
 							const d = props.payload
+							if (!d) return [`${value.toFixed(1)}%`, t('holdingsConcentration')]
 							return [
 								`${value.toFixed(1)}% ($${new Intl.NumberFormat('en', { maximumFractionDigits: 0 }).format(d.valueMajor)})`,
 								t('holdingsConcentration'),
@@ -78,8 +75,8 @@ export function HoldingsBarChart({ data }: { data: HoldingsDatum[] }) {
 						}}
 					/>
 					<Bar dataKey="pct" radius={[0, 4, 4, 0]}>
-						{data.map((_entry, index) => (
-							<Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+						{data.map((entry, index) => (
+							<Cell key={entry.symbol} fill={COLORS[index % COLORS.length]} />
 						))}
 					</Bar>
 				</BarChart>

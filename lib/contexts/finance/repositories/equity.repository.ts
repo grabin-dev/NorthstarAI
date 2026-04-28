@@ -6,6 +6,8 @@ export type CreateEquityGrantInput = {
 	sharesTotal: bigint // × 10000
 	taxTrack: string
 	grantPriceUsdMinor?: bigint | null
+	/** Section 102 trustee release date (ISO date), if known. */
+	trusteeReleaseDate?: string | null
 	sourceDocId?: string | null
 	extractionVersionId?: string | null
 }
@@ -54,10 +56,7 @@ export interface IEquityRepository {
 	listVestedHoldings(userId: string): Promise<EquityHoldingRow[]>
 	/** Returns all grants for a user, each enriched with total vested shares. */
 	listGrants(userId: string): Promise<EquityGrantWithVested[]>
-	findGrantByExternalId(
-		userId: string,
-		grantIdExternal: string,
-	): Promise<EquityGrant | null>
+	findGrantByExternalId(userId: string, grantIdExternal: string): Promise<EquityGrant | null>
 	/** Find a single grant by its internal UUID (for drill-down pages). */
 	findGrantById(userId: string, grantId: string): Promise<EquityGrantWithVested | null>
 	/** List vesting events for a specific grant. */

@@ -10,9 +10,8 @@ import {
 	XAxis,
 	YAxis,
 } from 'recharts'
-
-import { CHART_COLORS, ChartShell } from './chart-shell'
 import { cn } from '@/lib/utils'
+import { CHART_COLORS, ChartShell } from './chart-shell'
 
 export type LineSeries = {
 	key: string
@@ -66,7 +65,7 @@ export function LineChart({
 					tick={{ fontSize: 12, fill: 'var(--muted-foreground)' }}
 					tickLine={false}
 					axisLine={{ stroke: 'var(--border)' }}
-					tickFormatter={dateFormat}
+					{...(dateFormat ? { tickFormatter: dateFormat } : {})}
 				/>
 				<YAxis
 					tick={{ fontSize: 12, fill: 'var(--muted-foreground)' }}
@@ -99,7 +98,7 @@ export function LineChart({
 						name={s.label}
 						stroke={s.color ?? CHART_COLORS[i % CHART_COLORS.length]}
 						strokeWidth={2}
-						strokeDasharray={s.dashed ? '5 5' : undefined}
+						{...(s.dashed ? { strokeDasharray: '5 5' } : {})}
 						dot={false}
 						activeDot={{ r: 4 }}
 					/>

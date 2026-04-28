@@ -25,6 +25,7 @@ export class DrizzleEquityRepository implements IEquityRepository {
 				sharesTotal: input.sharesTotal,
 				taxTrack: input.taxTrack,
 				grantPriceUsdMinor: input.grantPriceUsdMinor ?? null,
+				trusteeReleaseDate: input.trusteeReleaseDate ?? null,
 				sourceDocId: input.sourceDocId ?? null,
 				extractionVersionId: input.extractionVersionId ?? null,
 			})
@@ -40,6 +41,7 @@ export class DrizzleEquityRepository implements IEquityRepository {
 			sharesTotal: row.sharesTotal,
 			taxTrack: row.taxTrack,
 			grantPriceUsdMinor: row.grantPriceUsdMinor,
+			trusteeReleaseDate: row.trusteeReleaseDate,
 			sourceDocId: row.sourceDocId,
 			extractionVersionId: row.extractionVersionId,
 		}
@@ -95,6 +97,7 @@ export class DrizzleEquityRepository implements IEquityRepository {
 				sharesTotal: equityGrants.sharesTotal,
 				taxTrack: equityGrants.taxTrack,
 				grantPriceUsdMinor: equityGrants.grantPriceUsdMinor,
+				trusteeReleaseDate: equityGrants.trusteeReleaseDate,
 				sourceDocId: equityGrants.sourceDocId,
 				extractionVersionId: equityGrants.extractionVersionId,
 				sharesVested: sql<string>`coalesce(sum(${vestingEvents.sharesVested}), 0)`,
@@ -111,6 +114,7 @@ export class DrizzleEquityRepository implements IEquityRepository {
 				equityGrants.sharesTotal,
 				equityGrants.taxTrack,
 				equityGrants.grantPriceUsdMinor,
+				equityGrants.trusteeReleaseDate,
 				equityGrants.sourceDocId,
 				equityGrants.extractionVersionId,
 			)
@@ -123,6 +127,7 @@ export class DrizzleEquityRepository implements IEquityRepository {
 			sharesTotal: r.sharesTotal,
 			taxTrack: r.taxTrack,
 			grantPriceUsdMinor: r.grantPriceUsdMinor,
+			trusteeReleaseDate: r.trusteeReleaseDate,
 			sourceDocId: r.sourceDocId,
 			extractionVersionId: r.extractionVersionId,
 			sharesVested: BigInt(r.sharesVested),
@@ -150,6 +155,7 @@ export class DrizzleEquityRepository implements IEquityRepository {
 			sharesTotal: row.sharesTotal,
 			taxTrack: row.taxTrack,
 			grantPriceUsdMinor: row.grantPriceUsdMinor,
+			trusteeReleaseDate: row.trusteeReleaseDate,
 			sourceDocId: row.sourceDocId,
 			extractionVersionId: row.extractionVersionId,
 		}
@@ -166,6 +172,7 @@ export class DrizzleEquityRepository implements IEquityRepository {
 				sharesTotal: equityGrants.sharesTotal,
 				taxTrack: equityGrants.taxTrack,
 				grantPriceUsdMinor: equityGrants.grantPriceUsdMinor,
+				trusteeReleaseDate: equityGrants.trusteeReleaseDate,
 				sourceDocId: equityGrants.sourceDocId,
 				extractionVersionId: equityGrants.extractionVersionId,
 				sharesVested: sql<string>`coalesce(sum(${vestingEvents.sharesVested}), 0)`,
@@ -182,6 +189,7 @@ export class DrizzleEquityRepository implements IEquityRepository {
 				equityGrants.sharesTotal,
 				equityGrants.taxTrack,
 				equityGrants.grantPriceUsdMinor,
+				equityGrants.trusteeReleaseDate,
 				equityGrants.sourceDocId,
 				equityGrants.extractionVersionId,
 			)
@@ -197,6 +205,7 @@ export class DrizzleEquityRepository implements IEquityRepository {
 			sharesTotal: r.sharesTotal,
 			taxTrack: r.taxTrack,
 			grantPriceUsdMinor: r.grantPriceUsdMinor,
+			trusteeReleaseDate: r.trusteeReleaseDate,
 			sourceDocId: r.sourceDocId,
 			extractionVersionId: r.extractionVersionId,
 			sharesVested: BigInt(r.sharesVested),

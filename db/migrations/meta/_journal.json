@@ -8,6 +8,13 @@
       "when": 1777191018190,
       "tag": "0000_fancy_princess_powerful",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1777192000000,
+      "tag": "0001_unified_financial_events",
+      "breakpoints": true
     }
   ]
 }

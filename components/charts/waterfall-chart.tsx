@@ -1,19 +1,10 @@
 'use client'
 
-import { useMemo } from 'react'
 import type { ComponentProps } from 'react'
-import {
-	Bar,
-	BarChart,
-	CartesianGrid,
-	Cell,
-	Tooltip,
-	XAxis,
-	YAxis,
-} from 'recharts'
-
-import { ChartShell } from './chart-shell'
+import { useMemo } from 'react'
+import { Bar, BarChart, CartesianGrid, Cell, Tooltip, XAxis, YAxis } from 'recharts'
 import { cn } from '@/lib/utils'
+import { ChartShell } from './chart-shell'
 
 export type WaterfallDatum = {
 	name: string
@@ -63,8 +54,7 @@ export function WaterfallChart({
 		const result: StackedDatum[] = []
 		let cumulative = 0
 
-		for (let i = 0; i < data.length; i++) {
-			const d = data[i]!
+		for (const [i, d] of data.entries()) {
 			const isLast = i === data.length - 1
 
 			if (isLast) {
@@ -132,8 +122,8 @@ export function WaterfallChart({
 						color: 'var(--popover-foreground)',
 						fontSize: '0.75rem',
 					}}
-					formatter={(_value: unknown, name: string, item: { payload: StackedDatum }) => {
-						if (name === 'base') return [null, null]
+					formatter={(_value: unknown, name: string, item: { payload?: StackedDatum }) => {
+						if (name === 'base' || !item.payload) return [null, null]
 						return [item.payload.raw.toLocaleString(), item.payload.name]
 					}}
 				/>

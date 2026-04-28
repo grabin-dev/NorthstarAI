@@ -1,19 +1,17 @@
 import { Receipt } from 'lucide-react'
 import { redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
-
+import { TaxBracketChart, type TaxBracketDatum } from '@/components/charts/tax-bracket-chart'
+import { TaxWaterfallChart, type TaxWaterfallInput } from '@/components/charts/tax-waterfall-chart'
 import { EmptyState } from '@/components/ds/empty-state'
 import { KpiCard } from '@/components/ds/kpi-card'
 import { MoneyAmount } from '@/components/ds/money-amount'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { ilJurisdictionPack } from '@/lib/contexts/planning/jurisdictions/IL/pack'
 import { getClerkUserId } from '@/lib/server/auth'
 import { getContainer } from '@/lib/shared/container'
 import { localeToReportingCurrency } from '@/lib/shared/types/locale-currency'
 import { type Currency, CurrencySchema, moneyMinor } from '@/lib/shared/types/money'
-import { ilJurisdictionPack } from '@/lib/contexts/planning/jurisdictions/IL/pack'
-
-import { TaxWaterfallChart, type TaxWaterfallInput } from '@/components/charts/tax-waterfall-chart'
-import { TaxBracketChart, type TaxBracketDatum } from '@/components/charts/tax-bracket-chart'
 import { TaxYearSelector } from './year-selector'
 
 export default async function TaxesPage({
@@ -80,8 +78,13 @@ export default async function TaxesPage({
 	const hasData = yearTaxEvents.length > 0
 
 	// --- Waterfall chart data ---
-	const incomeTaxMinor = sumByKind.get('income_tax') ?? 0n
-	const bituachLeumiMinor = sumByKind.get('bituach_leumi') ?? 0n
+	// Aggregate canonical Form-106 kind names ("payroll_withholding",
+	// "national_insurance") and accept legacy ("income_tax", "bituach_leumi")
+	// for backward compatibility with older extractions.
+	const incomeTaxMinor =
+		(sumByKind.get('payroll_withholding') ?? 0n) + (sumByKind.get('income_tax') ?? 0n)
+	const bituachLeumiMinor =
+		(sumByKind.get('national_insurance') ?? 0n) + (sumByKind.get('bituach_leumi') ?? 0n)
 	const healthTaxMinor = sumByKind.get('health_tax') ?? 0n
 
 	const waterfallData: TaxWaterfallInput = {
@@ -116,11 +119,7 @@ export default async function TaxesPage({
 			</div>
 
 			{!hasData ? (
-				<EmptyState
-					icon={Receipt}
-					title={t('empty')}
-					description={t('emptyDescription')}
-				/>
+				<EmptyState icon={Receipt} title={t('empty')} description={t('emptyDescription')} />
 			) : (
 				<>
 					{/* KPI cards */}
@@ -138,31 +137,19 @@ export default async function TaxesPage({
 						/>
 						<KpiCard
 							label={t('totalTaxWithheld')}
-							value={
-								<MoneyAmount value={moneyMinor(totalWithheld, currency)} size="lg" />
-							}
+							value={<MoneyAmount value={moneyMinor(totalWithheld, currency)} size="lg" />}
 							icon={Receipt}
 							confidence={totalWithheld > 0n ? 'confirmed' : 'missing'}
 						/>
 						<KpiCard
 							label={t('incomeTax')}
-							value={
-								<MoneyAmount
-									value={moneyMinor(sumByKind.get('income_tax') ?? 0n, currency)}
-									size="lg"
-								/>
-							}
-							confidence={sumByKind.has('income_tax') ? 'confirmed' : 'missing'}
+							value={<MoneyAmount value={moneyMinor(incomeTaxMinor, currency)} size="lg" />}
+							confidence={incomeTaxMinor > 0n ? 'confirmed' : 'missing'}
 						/>
 						<KpiCard
 							label={t('bituachLeumi')}
-							value={
-								<MoneyAmount
-									value={moneyMinor(sumByKind.get('bituach_leumi') ?? 0n, currency)}
-									size="lg"
-								/>
-							}
-							confidence={sumByKind.has('bituach_leumi') ? 'confirmed' : 'missing'}
+							value={<MoneyAmount value={moneyMinor(bituachLeumiMinor, currency)} size="lg" />}
+							confidence={bituachLeumiMinor > 0n ? 'confirmed' : 'missing'}
 						/>
 					</div>
 

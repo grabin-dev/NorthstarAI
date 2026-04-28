@@ -3,16 +3,15 @@
 import type { ComponentProps } from 'react'
 import {
 	Bar,
-	BarChart as RechartsBarChart,
 	CartesianGrid,
 	Legend,
+	BarChart as RechartsBarChart,
 	Tooltip,
 	XAxis,
 	YAxis,
 } from 'recharts'
-
-import { CHART_COLORS, ChartShell } from './chart-shell'
 import { cn } from '@/lib/utils'
+import { CHART_COLORS, ChartShell } from './chart-shell'
 
 export type BarCategory = {
 	key: string
@@ -93,9 +92,9 @@ export function BarChart({
 						key={cat.key}
 						dataKey={cat.key}
 						name={cat.label}
-						fill={cat.color ?? CHART_COLORS[i % CHART_COLORS.length]}
-						stackId={cat.stackId}
-						radius={cat.stackId ? undefined : [4, 4, 0, 0]}
+						fill={cat.color ?? CHART_COLORS[i % CHART_COLORS.length] ?? '#6366f1'}
+						{...(cat.stackId ? { stackId: cat.stackId } : {})}
+						radius={cat.stackId ? 0 : [4, 4, 0, 0]}
 					/>
 				))}
 			</RechartsBarChart>

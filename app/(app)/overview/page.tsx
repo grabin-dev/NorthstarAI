@@ -1,7 +1,11 @@
 import { AlertTriangle, FileText, Percent, TrendingUp, Wallet } from 'lucide-react'
 import { redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
-
+import {
+	IncomeCompositionChart,
+	type IncomeCompositionDatum,
+} from '@/components/charts/income-composition-chart'
+import { TaxDonutChart, type TaxDonutDatum } from '@/components/charts/tax-donut-chart'
 import { KpiCard } from '@/components/ds/kpi-card'
 import { MoneyAmount } from '@/components/ds/money-amount'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -10,9 +14,6 @@ import { readFmvFromEnv, readFxFromEnv } from '@/lib/shared/clients/market-confi
 import { getContainer } from '@/lib/shared/container'
 import { localeToReportingCurrency } from '@/lib/shared/types/locale-currency'
 import { type Currency, CurrencySchema, moneyMinor } from '@/lib/shared/types/money'
-
-import { IncomeCompositionChart, type IncomeCompositionDatum } from '@/components/charts/income-composition-chart'
-import { TaxDonutChart, type TaxDonutDatum } from '@/components/charts/tax-donut-chart'
 
 const SALARY_KINDS = new Set(['salary', 'bonus', 'rsu_vest_income', 'other'])
 
@@ -23,7 +24,7 @@ const EXPECTED_FORMS: Record<string, string[]> = {
 
 export default async function OverviewPage() {
 	const t = await getTranslations('overview')
-	const tCharts = await getTranslations('charts')
+	const tDocs = await getTranslations('documents')
 
 	const clerkUserId = await getClerkUserId()
 	if (!clerkUserId) redirect('/sign-in')
@@ -53,7 +54,10 @@ export default async function OverviewPage() {
 	})
 
 	// --- Income composition chart data ---
-	const incomeByYear = new Map<number, { salary: number; bonus: number; equity: number; other: number }>()
+	const incomeByYear = new Map<
+		number,
+		{ salary: number; bonus: number; equity: number; other: number }
+	>()
 	for (const ev of allIncomes) {
 		const year = Number(ev.eventDate.slice(0, 4))
 		if (!Number.isFinite(year)) continue
@@ -86,9 +90,7 @@ export default async function OverviewPage() {
 	const latestYear = yearsWithData[0]
 
 	const latestYearTaxEvents = latestYear
-		? allTaxEvents.filter(
-				(e) => (e.taxYear ?? Number(e.eventDate.slice(0, 4))) === latestYear,
-			)
+		? allTaxEvents.filter((e) => (e.taxYear ?? Number(e.eventDate.slice(0, 4))) === latestYear)
 		: []
 
 	let incomeTaxTotal = 0
@@ -97,9 +99,14 @@ export default async function OverviewPage() {
 	for (const ev of latestYearTaxEvents) {
 		const amount = Number(ev.amountMinor) / 100
 		switch (ev.kind) {
+			// Canonical kind names come from the Form 106 definition; keep both
+			// the new ("payroll_withholding") and legacy ("income_tax") names
+			// here so historical events continue to aggregate correctly.
+			case 'payroll_withholding':
 			case 'income_tax':
 				incomeTaxTotal += amount
 				break
+			case 'national_insurance':
 			case 'bituach_leumi':
 				bituachLeumiTotal += amount
 				break
@@ -108,8 +115,6 @@ export default async function OverviewPage() {
 				break
 		}
 	}
-	const totalTaxWithheld = incomeTaxTotal + bituachLeumiTotal + healthTaxTotal
-
 	const taxDonutData: TaxDonutDatum[] = [
 		{ name: t('incomeTax'), value: incomeTaxTotal, labelKey: 'income_tax' },
 		{ name: t('bituachLeumi'), value: bituachLeumiTotal, labelKey: 'bituach_leumi' },
@@ -154,7 +159,9 @@ export default async function OverviewPage() {
 							{t('missingFormsTitle', { year: latestYear })}
 						</p>
 						<p className="mt-1 text-sm text-muted-foreground">
-							{t('missingFormsBody', { forms: missingForms.join(', ') })}
+							{t('missingFormsBody', {
+								forms: missingForms.map((key) => tDocs(key as 'form_106')).join(', '),
+							})}
 						</p>
 					</div>
 				</div>
@@ -244,12 +251,14 @@ export default async function OverviewPage() {
 						)
 					}
 					icon={Wallet}
-					confidence={
-						liquidity.equity.total.amountMinor > 0n ? liquidity.confidence : 'missing'
-					}
+					confidence={liquidity.equity.total.amountMinor > 0n ? liquidity.confidence : 'missing'}
 				/>
 				<KpiCard label={t('docsCount')} value={String(docs.length)} icon={FileText} />
-				<KpiCard label={t('alertsCount')} value={String(missingForms.length)} icon={AlertTriangle} />
+				<KpiCard
+					label={t('alertsCount')}
+					value={String(missingForms.length)}
+					icon={AlertTriangle}
+				/>
 			</div>
 
 			{docs.length === 0 && (

@@ -2,7 +2,7 @@ import { ArrowRight, CalendarDays, Clock, Landmark, Shield } from 'lucide-react'
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
-
+import { VestTimelineChart, type VestTimelineDatum } from '@/components/charts/vest-timeline-chart'
 import { KpiCard } from '@/components/ds/kpi-card'
 import { MoneyAmount } from '@/components/ds/money-amount'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -10,8 +10,6 @@ import { getClerkUserId } from '@/lib/server/auth'
 import { readFmvFromEnv } from '@/lib/shared/clients/market-config'
 import { getContainer } from '@/lib/shared/container'
 import { moneyMinor } from '@/lib/shared/types/money'
-
-import { VestTimelineChart, type VestTimelineDatum } from '@/components/charts/vest-timeline-chart'
 
 /** Format share count stored as bigint x 10 000 into a human-readable string. */
 function fmtShares(raw: bigint): string {
@@ -59,16 +57,20 @@ export default async function EquityGrantDetailPage({
 		}
 	})
 
-	// Section 102 lockup calculation
+	// Section 102 lockup calculation: prefer the explicit trustee_release_date from the
+	// trustee statement if present; otherwise fall back to grant_date + 24 months.
 	const is102Track = grant.taxTrack === '102_cg' || grant.taxTrack === '102_ordinary'
 	let lockupEndDate: Date | null = null
 	let lockupDaysRemaining: number | null = null
 	if (is102Track) {
-		const grantDate = new Date(grant.grantedAt)
-		const lockupMonths =
-			grant.taxTrack === '102_cg' ? LOCKUP_MONTHS_CG : LOCKUP_MONTHS_ORDINARY
-		lockupEndDate = new Date(grantDate)
-		lockupEndDate.setMonth(lockupEndDate.getMonth() + lockupMonths)
+		if (grant.trusteeReleaseDate) {
+			lockupEndDate = new Date(grant.trusteeReleaseDate)
+		} else {
+			const grantDate = new Date(grant.grantedAt)
+			const lockupMonths = grant.taxTrack === '102_cg' ? LOCKUP_MONTHS_CG : LOCKUP_MONTHS_ORDINARY
+			lockupEndDate = new Date(grantDate)
+			lockupEndDate.setMonth(lockupEndDate.getMonth() + lockupMonths)
+		}
 		const now = new Date()
 		lockupDaysRemaining = Math.max(
 			0,
@@ -80,8 +82,11 @@ export default async function EquityGrantDetailPage({
 	const fmvMap = readFmvFromEnv()
 	const quote = fmvMap[grant.instrument]
 	const vestedSharesNum = Number(grant.sharesVested) / 10_000
-	const marketValueMinor = quote
-		? BigInt(Math.round(vestedSharesNum * Number(quote.priceMinor)))
+	const marketValue = quote
+		? {
+				currency: quote.instrumentCurrency,
+				amountMinor: BigInt(Math.round(vestedSharesNum * Number(quote.priceMinor))),
+			}
 		: null
 
 	const unvested = grant.sharesTotal - grant.sharesVested
@@ -104,25 +109,10 @@ export default async function EquityGrantDetailPage({
 
 			{/* Grant details KPIs */}
 			<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-				<KpiCard
-					label={t('instrument')}
-					value={grant.instrument}
-					icon={Landmark}
-				/>
-				<KpiCard
-					label={t('taxTrack')}
-					value={grant.taxTrack}
-					icon={Shield}
-				/>
-				<KpiCard
-					label={t('totalShares')}
-					value={fmtShares(grant.sharesTotal)}
-				/>
-				<KpiCard
-					label={t('grantDate')}
-					value={grant.grantedAt}
-					icon={CalendarDays}
-				/>
+				<KpiCard label={t('instrument')} value={grant.instrument} icon={Landmark} />
+				<KpiCard label={t('taxTrack')} value={grant.taxTrack} icon={Shield} />
+				<KpiCard label={t('totalShares')} value={fmtShares(grant.sharesTotal)} />
+				<KpiCard label={t('grantDate')} value={grant.grantedAt} icon={CalendarDays} />
 			</div>
 
 			{/* Vesting summary */}
@@ -137,12 +127,12 @@ export default async function EquityGrantDetailPage({
 					value={fmtShares(unvestedSafe)}
 					confidence={unvestedSafe > 0n ? 'partial' : 'confirmed'}
 				/>
-				{marketValueMinor !== null && (
+				{marketValue && (
 					<KpiCard
 						label={t('marketValue')}
 						value={
 							<MoneyAmount
-								value={moneyMinor(marketValueMinor, quote!.instrumentCurrency)}
+								value={moneyMinor(marketValue.amountMinor, marketValue.currency)}
 								size="lg"
 							/>
 						}
@@ -160,9 +150,7 @@ export default async function EquityGrantDetailPage({
 							{t('lockupTitle')}
 						</CardTitle>
 						<CardDescription>
-							{grant.taxTrack === '102_cg'
-								? t('lockup102CG')
-								: t('lockup102Ordinary')}
+							{grant.taxTrack === '102_cg' ? t('lockup102CG') : t('lockup102Ordinary')}
 						</CardDescription>
 					</CardHeader>
 					<CardContent>

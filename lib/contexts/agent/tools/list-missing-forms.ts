@@ -3,7 +3,10 @@ import type { ToolDefinition } from './types'
 
 const ListMissingFormsSchema = z.object({
 	taxYear: z.coerce.number().optional(),
-	jurisdiction: z.string().optional(),
+	jurisdiction: z
+		.enum(['IL', 'US'])
+		.optional()
+		.describe('ISO 3166 country code: "IL" for Israel (default), "US" for United States.'),
 })
 
 export type MissingFormsResult = {
@@ -19,6 +22,22 @@ export type MissingFormsResult = {
  */
 const EXPECTED_FORMS: Record<string, string[]> = {
 	IL: ['form_106', 'schwab_holdings', 'trustee_statement'],
+}
+
+/** Map common aliases (Hebrew / English / full names) to ISO codes. */
+const JURISDICTION_ALIASES: Record<string, string> = {
+	il: 'IL',
+	israel: 'IL',
+	ישראל: 'IL',
+	us: 'US',
+	usa: 'US',
+	'united states': 'US',
+}
+
+function normalizeJurisdiction(raw: string | undefined): string {
+	if (!raw) return 'IL'
+	const key = raw.trim().toLowerCase()
+	return JURISDICTION_ALIASES[key] ?? raw.toUpperCase()
 }
 
 export type FindByUserDep = (
@@ -42,12 +61,22 @@ export function createListMissingFormsTool(deps: {
 		name: 'list_missing_forms',
 		description:
 			'Check which expected tax forms are missing for a given jurisdiction and tax year. ' +
-			'Returns the list of found and missing form types.',
+			'Returns the list of found and missing form types. ' +
+			'jurisdiction must be an ISO country code: "IL" (Israel) or "US"; default is "IL".',
 		schema: ListMissingFormsSchema,
 		async execute(args: unknown, context: { userId: string }) {
-			const parsed = ListMissingFormsSchema.parse(args)
+			// Tolerate aliases (e.g. "ישראל", "Israel") even though the schema is strict —
+			// some providers loosely follow JSON Schema enums.
+			const raw =
+				args && typeof args === 'object' && 'jurisdiction' in args
+					? (args as { jurisdiction?: unknown }).jurisdiction
+					: undefined
+			const looseJurisdiction = typeof raw === 'string' ? raw : undefined
+			const cleaned: Record<string, unknown> = { ...(args as Record<string, unknown>) }
+			delete cleaned.jurisdiction
+			const parsed = ListMissingFormsSchema.parse(cleaned)
 			const taxYear = parsed.taxYear ?? new Date().getFullYear() - 1
-			const jurisdiction = parsed.jurisdiction ?? 'IL'
+			const jurisdiction = normalizeJurisdiction(looseJurisdiction)
 
 			const events = await deps.findByUser(context.userId, {
 				year: taxYear,

@@ -46,7 +46,7 @@ function fmtAmount(v: number): string {
 	return String(Math.round(major))
 }
 
-export function TaxBracketChart({ brackets, userIncomeMinor, currency }: Props) {
+export function TaxBracketChart({ brackets, userIncomeMinor }: Props) {
 	const t = useTranslations('charts')
 
 	if (brackets.length === 0) {
@@ -96,24 +96,24 @@ export function TaxBracketChart({ brackets, userIncomeMinor, currency }: Props) 
 							borderRadius: '0.5rem',
 							color: 'hsl(var(--card-foreground))',
 						}}
-						formatter={(value: number, _name: string, props: { payload: (typeof chartData)[0] }) => {
+						formatter={(
+							value: number,
+							_name: string,
+							props: { payload?: (typeof chartData)[0] },
+						) => {
 							const d = props.payload
+							if (!d) return [String(value), t('bracketRange')]
 							const fromStr = fmtAmount(d.from * 100)
 							const toStr = d.to ? fmtAmount(d.to * 100) : `${t('bracketUnlimited')}`
-							return [
-								`${fromStr} - ${toStr} (${d.ratePct}%)`,
-								t('bracketRange'),
-							]
+							return [`${fromStr} - ${toStr} (${d.ratePct}%)`, t('bracketRange')]
 						}}
 					/>
 					<Bar dataKey="width" radius={[0, 4, 4, 0]}>
-						{chartData.map((entry, index) => (
+						{chartData.map((entry) => (
 							<Cell
-								key={`cell-${index}`}
-								fill={BRACKET_COLORS[index % BRACKET_COLORS.length]}
-								opacity={
-									userIncomeMajor > entry.from ? 1 : 0.3
-								}
+								key={`bracket-${entry.from}-${entry.to ?? 'up'}-${entry.ratePct}`}
+								fill={BRACKET_COLORS[entry.index % BRACKET_COLORS.length]}
+								opacity={userIncomeMajor > entry.from ? 1 : 0.3}
 							/>
 						))}
 					</Bar>
